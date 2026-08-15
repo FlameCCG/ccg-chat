@@ -11,6 +11,7 @@ type MsgChatTransfer struct {
 	SendTime           int64    `json:"sendTime"`
 	constants.MType    `json:"mType"`
 	Content            string `json:"content"`
+	ClientMsgId        string `json:"clientMsgId,omitempty"`
 }
 
 type MsgMarkRead struct {

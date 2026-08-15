@@ -1,15 +1,15 @@
 package svc
 
 import (
+	"net/http"
+
 	"easy-chat/ccg-chat/apps/im/immodels"
 	"easy-chat/ccg-chat/apps/im/ws/websocket"
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
 	"easy-chat/ccg-chat/apps/task/mq/internal/config"
 	"easy-chat/ccg-chat/pkg/constants"
-	"fmt"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
-	"net/http"
 )
 
 type ServiceContext struct {
@@ -39,7 +39,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	header := http.Header{}
 	header.Set("Authorization", token)
-	svc.WsClient = websocket.NewClient(c.Ws.Host, websocket.WithClientHeader(header))
-	fmt.Println("svc.WsClient: ", svc.WsClient)
+	svc.WsClient = websocket.MustNewClient(c.Ws.Host, websocket.WithClientHeader(header))
 	return svc
 }

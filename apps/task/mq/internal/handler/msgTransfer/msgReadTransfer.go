@@ -2,22 +2,28 @@ package msgTransfer
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/im/ws/ws"
-	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
-	"easy-chat/ccg-chat/apps/task/mq/mq"
-	"easy-chat/ccg-chat/pkg/bitmap"
-	"easy-chat/ccg-chat/pkg/constants"
 	"encoding/base64"
 	"encoding/json"
-	"github.com/zeromicro/go-queue/kq"
-	"github.com/zeromicro/go-zero/core/stores/cache"
+	"errors"
 	"sync"
 	"time"
+
+	"easy-chat/ccg-chat/apps/im/immodels"
+	"easy-chat/ccg-chat/apps/im/ws/ws"
+	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
+	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
+	"easy-chat/ccg-chat/apps/task/mq/mq"
+	"easy-chat/ccg-chat/pkg/constants"
+	"github.com/zeromicro/go-queue/kq"
+	"github.com/zeromicro/go-zero/core/stores/cache"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 const (
 	GroupMsgReadHandlerAtTransfer      = iota // 默认不开启合并消息的处理
 	GroupMsgReadHandlerDelayAtTransfer = iota
+
+	defaultMsgReadPushQueueSize = 256
 )
 
 var (
@@ -38,7 +44,7 @@ func NewMsgReadTransfer(svc *svc.ServiceContext) kq.ConsumeHandler {
 		baseMsgTransfer: NewBaseMsgTransfer(svc),
 		mu:              sync.Mutex{},
 		groupMsgs:       make(map[string]*groupMsgRead, 1),
-		push:            make(chan *ws.Push, 1),
+		push:            make(chan *ws.Push, defaultMsgReadPushQueueSize),
 	}
 	if svc.Config.MsgReadHandler.GroupMsgReadHandler > GroupMsgReadHandlerAtTransfer {
 		if svc.Config.MsgReadHandler.GroupMsgReadRecordsMaxCount > 0 {
@@ -53,13 +59,14 @@ func NewMsgReadTransfer(svc *svc.ServiceContext) kq.ConsumeHandler {
 }
 
 func (m *MsgReadTransfer) Consume(ctx context.Context, key, value string) error {
-	var (
-		data mq.MsgMarkRead
-	)
+	var data mq.MsgMarkRead
 	if err := json.Unmarshal([]byte(value), &data); err != nil {
 		return err
 	}
-	// 业务处理 -- 更新已读状态
+	if err := m.validate(ctx, &data); err != nil {
+		m.Errorf("mark read validation failed err: %v", err)
+		return err
+	}
 	readRecords, err := m.UpdateChatLogRead(ctx, &data)
 	if err != nil {
 		return err
@@ -74,27 +81,41 @@ func (m *MsgReadTransfer) Consume(ctx context.Context, key, value string) error 
 	}
 	switch data.ChatType {
 	case constants.SingleChatType:
-		// 直接推送
-		m.push <- push
+		if err := m.enqueuePush(push); err != nil {
+			return err
+		}
+		return nil
 	case constants.GroupChatType:
-		m.Infof("merge push %v", push.ConversationId)
-		// 判断是否开启合并消息的处理
 		if m.svcCtx.Config.MsgReadHandler.GroupMsgReadHandler == GroupMsgReadHandlerAtTransfer {
-			// 直接推送
-			m.push <- push
+			if err := m.enqueuePush(push); err != nil {
+				return err
+			}
+			return nil
 		}
 		m.mu.Lock()
-		defer m.mu.Unlock()
 		push.SendId = ""
-		if _, ok := m.groupMsgs[push.ConversationId]; ok {
-			m.Infof("merge push %v", push.ConversationId)
-			m.groupMsgs[push.ConversationId].margePush(push)
-		} else {
-			m.Infof("new groupMsgRead %v", push.ConversationId)
-			m.groupMsgs[push.ConversationId] = newGroupMsgRead(push, m.push)
+		g, ok := m.groupMsgs[push.ConversationId]
+		if ok {
+			g.margePush(push)
+			m.mu.Unlock()
+			return nil
 		}
+		g = newGroupMsgRead(push, m.push)
+		m.groupMsgs[push.ConversationId] = g
+		m.mu.Unlock()
+		return nil
+	default:
+		return errors.New("invalid chat type")
 	}
-	return nil
+}
+
+func (m *MsgReadTransfer) enqueuePush(push *ws.Push) error {
+	select {
+	case m.push <- push:
+		return nil
+	default:
+		return errors.New("msg read push queue full")
+	}
 }
 
 func (m *MsgReadTransfer) transfer() {
@@ -108,40 +129,84 @@ func (m *MsgReadTransfer) transfer() {
 			m.svcCtx.Config.MsgReadHandler.GroupMsgReadHandler == GroupMsgReadHandlerAtTransfer {
 			continue
 		}
-		// 清空消息
 		m.mu.Lock()
-		if _, ok := m.groupMsgs[push.ConversationId]; ok && m.groupMsgs[push.ConversationId].IsIdle() {
-			m.groupMsgs[push.ConversationId].clear()
+		g, ok := m.groupMsgs[push.ConversationId]
+		if ok && g.IsIdle() {
+			g.clear()
 			delete(m.groupMsgs, push.ConversationId)
 		}
 		m.mu.Unlock()
 	}
 }
 
-func (m *MsgReadTransfer) UpdateChatLogRead(ctx context.Context, data *mq.MsgMarkRead) (
-	map[string]string, error) {
-	res := map[string]string{}
+func (m *MsgReadTransfer) validate(ctx context.Context, data *mq.MsgMarkRead) error {
+	if err := validateMarkReadMessage(data); err != nil {
+		return err
+	}
+	if data.ChatType != constants.GroupChatType {
+		return nil
+	}
+	users, err := m.svcCtx.Social.GroupUsers(ctx, &socialclient.GroupUsersReq{GroupId: data.ConversationId})
+	if err != nil {
+		return err
+	}
+	for _, member := range users.GetList() {
+		if member.GetUserId() == data.SendId {
+			return nil
+		}
+	}
+	return errors.New("reader is not a group member")
+}
+
+func (m *MsgReadTransfer) UpdateChatLogRead(ctx context.Context, data *mq.MsgMarkRead) (map[string]string, error) {
 	chatLogs, err := m.svcCtx.ChatLogModel.ListByMsgIds(ctx, data.MsgIds)
 	if err != nil {
 		return nil, err
 	}
-	// 处理已读
-	for _, chatLog := range chatLogs {
-		switch chatLog.ChatType {
-		case constants.GroupChatType:
-			// 群聊
-			readRecords := bitmap.Load(chatLog.ReadRecords)
-			readRecords.Set(data.SendId)
-			chatLog.ReadRecords = readRecords.Export()
-		case constants.SingleChatType:
-			// 单聊
-			chatLog.ReadRecords = []byte{1}
-		}
-		res[chatLog.ID.Hex()] = base64.StdEncoding.EncodeToString(chatLog.ReadRecords)
-		err = m.svcCtx.ChatLogModel.UpdateMakeRead(ctx, chatLog.ID, chatLog.ReadRecords)
-		if err != nil {
-			return nil, err
-		}
+	if len(chatLogs) == 0 {
+		return nil, errors.New("no readable messages found")
 	}
-	return res, nil
+
+	ids := make([]primitive.ObjectID, 0, len(chatLogs))
+	res := make(map[string]string, len(chatLogs))
+	for _, chatLog := range chatLogs {
+		if chatLog.ConversationId != data.ConversationId || chatLog.ChatType != data.ChatType {
+			return nil, errors.New("msgId does not belong to the target conversation")
+		}
+		ids = append(ids, chatLog.ID)
+		res[chatLog.ID.Hex()] = encodeReadRecords(chatLog, data.SendId)
+	}
+
+	switch data.ChatType {
+	case constants.GroupChatType:
+		// One atomic $addToSet command covers every message id: concurrent
+		// readers update disjoint set members without overwriting one another.
+		return res, m.svcCtx.ChatLogModel.UpdateMakeRead(ctx, ids, nil, data.SendId)
+	case constants.SingleChatType:
+		return res, m.svcCtx.ChatLogModel.UpdateMakeRead(ctx, ids, []byte{1}, "")
+	default:
+		return nil, errors.New("invalid chat type")
+	}
+}
+
+func encodeReadRecords(chatLog *immodels.ChatLog, reader string) string {
+	if chatLog.ChatType == constants.GroupChatType {
+		users := append([]string(nil), chatLog.ReadUsers...)
+		found := false
+		for _, u := range users {
+			if u == reader {
+				found = true
+				break
+			}
+		}
+		if !found {
+			users = append(users, reader)
+		}
+		data, err := json.Marshal(users)
+		if err == nil {
+			return base64.StdEncoding.EncodeToString(data)
+		}
+		return base64.StdEncoding.EncodeToString(chatLog.ReadRecords)
+	}
+	return base64.StdEncoding.EncodeToString([]byte{1})
 }

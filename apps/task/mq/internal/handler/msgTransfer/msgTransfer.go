@@ -7,6 +7,7 @@ import (
 	"easy-chat/ccg-chat/apps/social/rpc/social"
 	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
 	"easy-chat/ccg-chat/pkg/constants"
+	"errors"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -23,14 +24,14 @@ func NewBaseMsgTransfer(ctx *svc.ServiceContext) *baseMsgTransfer {
 }
 
 func (m *baseMsgTransfer) Transfer(ctx context.Context, data *ws.Push) error {
-	var err error
 	switch data.ChatType {
 	case constants.GroupChatType:
-		err = m.group(ctx, data)
+		return m.group(ctx, data)
 	case constants.SingleChatType:
-		err = m.single(ctx, data)
+		return m.single(ctx, data)
+	default:
+		return errors.New("unsupported chat type")
 	}
-	return err
 }
 
 func (m *baseMsgTransfer) single(ctx context.Context, data *ws.Push) error {

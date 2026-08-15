@@ -1,12 +1,14 @@
 package main
 
 import (
+	"flag"
+
 	"easy-chat/ccg-chat/apps/task/mq/internal/config"
 	"easy-chat/ccg-chat/apps/task/mq/internal/handler"
 	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
-	"flag"
-	"fmt"
+
 	"github.com/zeromicro/go-zero/core/conf"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
 )
 
@@ -17,7 +19,8 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
 	if err := c.SetUp(); err != nil {
-		panic(err)
+		logx.Errorf("task mq config set up failed: %v", err)
+		return
 	}
 	ctx := svc.NewServiceContext(c)
 	listen := handler.NewListen(ctx)
@@ -26,6 +29,6 @@ func main() {
 		serviceGroup.Add(s)
 	}
 	defer serviceGroup.Stop()
-	fmt.Printf("Starting server at %s...\n", c.ListenOn)
+	logx.Infof("starting task mq consumer at %s", c.ListenOn)
 	serviceGroup.Start()
 }
