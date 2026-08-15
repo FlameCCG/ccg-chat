@@ -15,9 +15,9 @@ import (
 )
 
 var (
-	ErrPhoneNotRegister = xerr.New(xerr.ServerCommonError, "手机号未注册")
-	ErrUserPwdError     = xerr.New(xerr.ServerCommonError, "用户名或密码错误")
-	ErrRecordNotFound   = xerr.New(xerr.ServerCommonError, "记录不存在")
+	ErrPhoneNotRegister = xerr.New(xerr.NotFoundError, "手机号未注册")
+	ErrUserPwdError     = xerr.New(xerr.UnauthorizedError, "用户名或密码错误")
+	ErrRecordNotFound   = xerr.New(xerr.NotFoundError, "记录不存在")
 )
 
 type LoginLogic struct {

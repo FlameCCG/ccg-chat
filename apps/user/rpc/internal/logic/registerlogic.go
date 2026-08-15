@@ -9,7 +9,6 @@ import (
 	"easy-chat/ccg-chat/pkg/wuid"
 	"easy-chat/ccg-chat/pkg/xerr"
 	"errors"
-	"fmt"
 	pkgErr "github.com/pkg/errors"
 	"strings"
 	"time"
@@ -21,7 +20,7 @@ import (
 )
 
 var (
-	ErrPhoneIsRegistered = errors.New("手机号码已注册")
+	ErrPhoneIsRegistered = xerr.NewConflictErr("手机号码已注册")
 )
 
 type RegisterLogic struct {
@@ -41,7 +40,7 @@ func NewRegisterLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Register
 func (l *RegisterLogic) Register(in *user.RegisterReq) (*user.RegisterResp, error) {
 	// 验证用户是否注册，根据手机号码验证
 	userEntity, err := l.svcCtx.UsersModel.FindByPhone(l.ctx, in.Phone)
-	fmt.Println("userEntity", userEntity)
+
 	if err != nil && !errors.Is(err, models.ErrNotFound) {
 		return nil, err
 	}
@@ -50,9 +49,13 @@ func (l *RegisterLogic) Register(in *user.RegisterReq) (*user.RegisterResp, erro
 		return nil, ErrPhoneIsRegistered
 	}
 
+	userId, err := wuid.GenUid(l.svcCtx.Config.Mysql.DataSource)
+	if err != nil {
+		return nil, pkgErr.Wrapf(xerr.NewInternalErr(), "generate user id error: %v", err)
+	}
 	// 定义用户数据
 	userEntity = &models.Users{
-		Id:       wuid.GenUid(l.svcCtx.Config.Mysql.DataSource),
+		Id:       userId,
 		Avatar:   in.Avatar,
 		Nickname: in.Nickname,
 		Phone:    in.Phone,

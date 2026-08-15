@@ -1,28 +1,30 @@
 package main
 
 import (
+	"flag"
+	"sync"
+
 	"easy-chat/ccg-chat/apps/user/api/internal/config"
 	"easy-chat/ccg-chat/apps/user/api/internal/handler"
 	"easy-chat/ccg-chat/apps/user/api/internal/svc"
 	"easy-chat/ccg-chat/pkg/configserver"
+	"easy-chat/ccg-chat/pkg/hotreload"
 	"easy-chat/ccg-chat/pkg/resultx"
-	"flag"
-	"fmt"
-	"github.com/zeromicro/go-zero/core/proc"
+
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/rest"
 	"github.com/zeromicro/go-zero/rest/httpx"
-	"sync"
 )
 
-var configFile = flag.String("f", "etc/dev/user.yaml", "the config.go file")
-
-var wg sync.WaitGroup
-var server *rest.Server
+var (
+	wg         sync.WaitGroup
+	manager    hotreload.Manager
+	configFile = flag.String("f", "etc/dev/user.yaml", "the config file")
+)
 
 func main() {
 	flag.Parse()
 	var c config.Config
-	//conf.MustLoad(*configFile, &c)
 	err := configserver.NewConfigServer(*configFile, configserver.NewSail(&configserver.Config{
 		ETCDEndpoints:  "192.168.40.6:3379",
 		ProjectKey:     "98c6f2c2287f4c73cea3d40ae7ec3ff2",
@@ -30,38 +32,70 @@ func main() {
 		Configs:        "user-api.yaml",
 		ConfigFilePath: "./conf",
 		LogLevel:       "DEBUG",
-	})).MustLoad(&c, func(bytes []byte) error {
-		var cfg config.Config
-		configserver.LoadFromJsonBytes(bytes, &cfg)
-		wg.Add(1)
-		proc.WrapUp()
-		go func(c config.Config) {
-			defer wg.Done()
-			Run(c)
-		}(c)
-		return nil
-	})
+	})).MustLoad(&c, onConfigChange)
 	if err != nil {
 		panic(err)
 	}
-	wg.Add(1)
-	go func(c config.Config) {
-		defer wg.Done()
-		Run(c)
-	}(c)
+	start, err := manager.Restart(func() (hotreload.StartFunc, hotreload.StopFunc, error) {
+		return buildServer(c)
+	})
+	if err := launch(start, err); err != nil {
+		panic(err)
+	}
 	wg.Wait()
 }
 
-func Run(c config.Config) {
-	if err := c.SetUp(); err != nil {
-		panic(err)
+func onConfigChange(bytes []byte) error {
+	var cfg config.Config
+	if err := configserver.LoadFromJsonBytes(bytes, &cfg); err != nil {
+		return err
 	}
-	server = rest.MustNewServer(c.RestConf)
+	start, err := manager.Restart(func() (hotreload.StartFunc, hotreload.StopFunc, error) {
+		return buildServer(cfg)
+	})
+	if err != nil {
+		logx.Errorf("hot reload build failed, keeping old server: %v", err)
+		return err
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := start(); err != nil {
+			logx.Errorf("restarted user api server exited: %v", err)
+		}
+	}()
+	return nil
+}
+
+func launch(start hotreload.StartFunc, err error) error {
+	if err != nil {
+		return err
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := start(); err != nil {
+			logx.Errorf("user api server exited: %v", err)
+		}
+	}()
+	return nil
+}
+
+func buildServer(c config.Config) (hotreload.StartFunc, hotreload.StopFunc, error) {
+	server, err := rest.NewServer(c.RestConf)
+	if err != nil {
+		return nil, nil, err
+	}
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)
 	httpx.SetErrorHandlerCtx(resultx.ErrHandler(c.Name))
 	httpx.SetOkHandler(resultx.OkHandler)
-	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
-	server.Start()
-	defer server.Stop()
+
+	stop := server.Stop
+	start := func() error {
+		logx.Infof("starting user api server at %s:%d", c.Host, c.Port)
+		server.Start()
+		return nil
+	}
+	return start, stop, nil
 }

@@ -28,7 +28,7 @@ type RegisterResp struct {
 
 type User struct {
 	Id       string `json:"id"`
-	Phone   string `json:"phone"`
+	Phone    string `json:"phone"`
 	Nickname string `json:"nickname"`
 	Sex      byte   `json:"sex"`
 	Avatar   string `json:"avatar"`

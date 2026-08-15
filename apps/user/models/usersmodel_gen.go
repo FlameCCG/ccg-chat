@@ -23,7 +23,8 @@ var (
 	usersRowsExpectAutoSet   = strings.Join(stringx.Remove(usersFieldNames, "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	usersRowsWithPlaceHolder = strings.Join(stringx.Remove(usersFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheUsersIdPrefix = "cache:users:id:"
+	cacheUsersIdPrefix    = "cache:users:id:"
+	cacheUsersPhonePrefix = "cache:users:phone:"
 )
 
 type (
@@ -33,8 +34,8 @@ type (
 		Update(ctx context.Context, data *Users) error
 		Delete(ctx context.Context, id string) error
 		FindByPhone(ctx context.Context, phone string) (*Users, error)
-		ListByName(ctx context.Context, name string)([]*Users, error)
-		ListByIds(ctx context.Context, ids []string)([]*Users, error)
+		ListByName(ctx context.Context, name string) ([]*Users, error)
+		ListByIds(ctx context.Context, ids []string) ([]*Users, error)
 		ListPage(ctx context.Context, page, pageSize int32) ([]*Users, error)
 	}
 
@@ -64,11 +65,19 @@ func newUsersModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) *
 }
 
 func (m *defaultUsersModel) Delete(ctx context.Context, id string) error {
+	data, err := m.FindOne(ctx, id)
+	if err != nil && err != ErrNotFound {
+		return err
+	}
 	usersIdKey := fmt.Sprintf("%s%v", cacheUsersIdPrefix, id)
-	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
+	keys := []string{usersIdKey}
+	if data != nil && data.Phone != "" {
+		keys = append(keys, fmt.Sprintf("%s%v", cacheUsersPhonePrefix, data.Phone))
+	}
+	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, usersIdKey)
+	}, keys...)
 	return err
 }
 
@@ -90,13 +99,12 @@ func (m *defaultUsersModel) FindOne(ctx context.Context, id string) (*Users, err
 }
 
 func (m *defaultUsersModel) FindByPhone(ctx context.Context, phone string) (*Users, error) {
-	usersIdKey := fmt.Sprintf("%s%v", cacheUsersIdPrefix, phone)
+	usersPhoneKey := fmt.Sprintf("%s%v", cacheUsersPhonePrefix, phone)
 	var resp Users
-	err := m.QueryRowCtx(ctx, &resp, usersIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, usersPhoneKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `phone` = ? limit 1", usersRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, phone)
 	})
-	fmt.Println("err:", err)
 	switch err {
 	case nil:
 		return &resp, nil
@@ -106,10 +114,10 @@ func (m *defaultUsersModel) FindByPhone(ctx context.Context, phone string) (*Use
 		return nil, err
 	}
 }
-func (m *defaultUsersModel) ListByName(ctx context.Context, name string)([]*Users, error) {
+func (m *defaultUsersModel) ListByName(ctx context.Context, name string) ([]*Users, error) {
 	query := fmt.Sprintf("select %s from %s where `nickname` like ?", usersRows, m.table)
 	var resp []*Users
-	err := m.QueryRowNoCacheCtx(ctx, &resp, query, "%"+name+"%")
+	err := m.QueryRowsNoCacheCtx(ctx, &resp, query, "%"+name+"%")
 	switch err {
 	case nil:
 		return resp, nil
@@ -118,13 +126,18 @@ func (m *defaultUsersModel) ListByName(ctx context.Context, name string)([]*User
 	}
 }
 
-
-func (m *defaultUsersModel) ListByIds(ctx context.Context, ids []string)([]*Users, error) {
-	query := fmt.Sprintf("select %s from %s where `id` in ('%s')",
-		usersRows, m.table, strings.Join(ids, "','"))
-	fmt.Println("query:", query)
+func (m *defaultUsersModel) ListByIds(ctx context.Context, ids []string) ([]*Users, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	query := fmt.Sprintf("select %s from %s where `id` in (%s)",
+		usersRows, m.table, strings.Repeat("?,", len(ids)-1)+"?")
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
 	var resp []*Users
-	err := m.QueryRowsNoCacheCtx(ctx, &resp, query)
+	err := m.QueryRowsNoCacheCtx(ctx, &resp, query, args...)
 	switch err {
 	case nil:
 		return resp, nil
@@ -137,7 +150,6 @@ func (m *defaultUsersModel) ListPage(ctx context.Context, page, pageSize int32) 
 	query := fmt.Sprintf("select %s from %s limit ?, ?", usersRows, m.table)
 	var resp []*Users
 	err := m.QueryRowsNoCacheCtx(ctx, &resp, query, (page-1)*pageSize, pageSize)
-	fmt.Println("users:", resp)
 	switch err {
 	case nil:
 		return resp, nil
@@ -146,22 +158,27 @@ func (m *defaultUsersModel) ListPage(ctx context.Context, page, pageSize int32) 
 	}
 }
 
-
 func (m *defaultUsersModel) Insert(ctx context.Context, data *Users) (sql.Result, error) {
 	usersIdKey := fmt.Sprintf("%s%v", cacheUsersIdPrefix, data.Id)
+	usersPhoneKey := fmt.Sprintf("%s%v", cacheUsersPhonePrefix, data.Phone)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, usersRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.Id, data.Avatar, data.Nickname, data.Phone, data.Password, data.Status, data.Sex)
-	}, usersIdKey)
+	}, usersIdKey, usersPhoneKey)
 	return ret, err
 }
 
 func (m *defaultUsersModel) Update(ctx context.Context, data *Users) error {
 	usersIdKey := fmt.Sprintf("%s%v", cacheUsersIdPrefix, data.Id)
+	keys := []string{usersIdKey, fmt.Sprintf("%s%v", cacheUsersPhonePrefix, data.Phone)}
+	// 换绑手机号时同时失效旧 phone 维度的正/负缓存。
+	if old, err := m.FindOne(ctx, data.Id); err == nil && old != nil && old.Phone != "" && old.Phone != data.Phone {
+		keys = append(keys, fmt.Sprintf("%s%v", cacheUsersPhonePrefix, old.Phone))
+	}
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, usersRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, data.Avatar, data.Nickname, data.Phone, data.Password, data.Status, data.Sex, data.Id)
-	}, usersIdKey)
+	}, keys...)
 	return err
 }
 

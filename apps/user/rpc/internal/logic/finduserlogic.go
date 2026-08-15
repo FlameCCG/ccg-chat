@@ -32,8 +32,9 @@ func (l *FindUserLogic) FindUser(in *user.FindUserReq) (*user.FindUserResp, erro
 	)
 
 	if in.Phone != "" {
-		userEntity, err := l.svcCtx.UsersModel.FindByPhone(l.ctx, in.Phone)
-		if err == nil {
+		var userEntity *models.Users
+		userEntity, err = l.svcCtx.UsersModel.FindByPhone(l.ctx, in.Phone)
+		if err == nil && userEntity != nil {
 			userEntities = append(userEntities, userEntity)
 		}
 	} else if in.Name != "" {
