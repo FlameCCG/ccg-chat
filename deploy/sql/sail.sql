@@ -1,0 +1,14 @@
+-- Sail configuration-center initialization
+--
+-- sail-client v0.5.2 (github.com/HYY-yu/sail-client) is an etcd-backed
+-- configuration service. It does NOT create or require any MySQL schema:
+-- configuration is stored under /conf/<project_key>/<namespace>/... in etcd.
+--
+-- This file is intentionally kept as the reviewed deployment source of truth:
+--   1. etcd  must be healthy before the `sail` container starts;
+--   2. the sail dashboard/server container writes configuration into etcd;
+--   3. application services read through pkg/configserver.NewSail.
+--
+-- No table DDL is needed. Do not add a guessed schema here without reviewing
+-- the exact sail-server image version.
+SELECT 1;

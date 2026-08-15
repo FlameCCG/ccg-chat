@@ -154,6 +154,7 @@ services:
       - "47017:27017"
     volumes:
       - ./components/mongo/data:/data/db
+      - ./deploy/mongo:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' -u root -p easy-chat --authenticationDatabase admin"]
       interval: 10s
