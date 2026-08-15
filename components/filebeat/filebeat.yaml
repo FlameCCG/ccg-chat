@@ -1,0 +1,16 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /opt/ccg-chat/components/apisix/logs/access.log
+    fields_under_root: true
+    fields:
+      type: apisix
+
+# 输出
+#output.console:
+# pretty: true
+# enable: true
+
+output.logstash:
+  hosts: [ "192.168.40.6:5044" ]

@@ -1,0 +1,43 @@
+Name: task.mq
+ListenOn: 0.0.0.0:10091
+MsgChatTransfer:
+  Name: MsgChatTransfer
+  Brokers:
+    - 192.168.40.6:9092
+  Group: kafka
+  Topic: msgChatTransfer
+  Offset: first
+  Consumers: 1
+
+MsgReadTransfer:
+  Name: MsgReadTransfer
+  Brokers:
+    - 192.168.40.6:9092
+  Group: kafka
+  Topic: msgReadTransfer
+  Offset: first
+  Consumers: 1
+
+MsgReadHandler:
+  GroupMsgReadHandler: 1 # 1开启，0关闭
+  GroupMsgReadRecordsDelayTime: 5 # 单位秒，消息记录延迟时间
+  GroupMsgReadRecordsMaxCount: 5 # 最大记录条数
+
+Redisx:
+  Host: 192.168.40.6:16379
+  Type: node
+  Pass: easy-chat
+
+SocialRpc:
+  Etcd:
+    Hosts:
+      - 192.168.40.6:3379
+    Key: social.rpc
+
+Mongo:
+  Url: "mongodb://root:easy-chat@192.168.40.6:47017"
+  Db: easy-chat
+
+Ws:
+  #  Host: 192.168.40.6:1009 i
+  Host: localhost:10090

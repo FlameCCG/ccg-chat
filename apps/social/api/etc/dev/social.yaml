@@ -1,0 +1,31 @@
+Name: social
+Host: 0.0.0.0
+Port: 10003
+
+Redisx:
+  Host: 192.168.40.6:16379
+  Type: node
+  Pass: easy-chat
+
+SocialRpc:
+  Etcd:
+    Hosts:
+      - 192.168.40.6:3379
+    Key: social.rpc
+
+UserRpc:
+  Etcd:
+    Hosts:
+      - 192.168.40.6:3379
+    Key: user.rpc
+
+ImRpc:
+  Etcd:
+    Hosts:
+      - 192.168.40.6:3379
+    Key: im.rpc
+
+JwtAuth:
+  AccessSecret: 天地不仁以万物为刍狗
+  AccessExpire: 8640000
+

@@ -1,0 +1,24 @@
+database: "111111112"
+host: 0.0.0.0
+jwtauth:
+    accessexpire: 86400000
+    accesssecret: 天地不仁以万物为刍狗
+name: user
+port: 10005
+prometheus:
+    host: 0.0.0.0
+    path: /metrics
+    port: 7888
+redisx:
+    host: 192.168.40.6:16379
+    pass: easy-chat
+    type: node
+telemetry:
+    batcher: jaeger
+    endpoint: http://192.168.40.6:14268/api/traces
+    name: user.api
+userrpc:
+    etcd:
+        hosts:
+            - 192.168.40.6:3379
+        key: user.rpc

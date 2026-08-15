@@ -1,0 +1,9 @@
+Name: im.rpc
+ListenOn: 0.0.0.0:10002
+Etcd:
+  Hosts:
+    - 192.168.40.6:3379
+  Key: im.rpc
+Mongo:
+  Url: "mongodb://root:easy-chat@192.168.40.6:47017"
+  Db: easy-chat

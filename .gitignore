@@ -1,0 +1,48 @@
+# Binaries and build outputs
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+dist/
+
+# Go tools & workspace
+vendor/
+go.work
+go.work.sum
+
+# IDE & Editor configurations
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Runtime data & logs
+*.log
+logs/
+data/
+tmp/
+temp/
+*.pid
+.serena
+
+# Middleware runtime data (Docker / local)
+deploy/data/
+deploy/logs/
+mongo_data/
+redis_data/
+es_data/
+prometheus_data/
+grafana_data/
+
+# Environment files
+.env
+.env.*
+!.env.example
+.agents
