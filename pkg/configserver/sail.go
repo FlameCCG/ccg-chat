@@ -2,8 +2,9 @@ package configserver
 
 import (
 	"encoding/json"
-	"fmt"
+
 	"github.com/HYY-yu/sail-client"
+	"github.com/zeromicro/go-zero/core/logx"
 )
 
 type Config struct {
@@ -68,13 +69,13 @@ func (s *Sail) Build() error {
 func (s *Sail) SetOnChange(f OnChange) {
 	s.OnConfigChange = func(configFileKey string, sail *sail.Sail) {
 		data, err := s.fromJsonBytes(sail)
-		fmt.Println("configserver: config changed, configFileKey:", configFileKey)
+		logx.Infof("configserver: config changed, configFileKey: %s", configFileKey)
 		if err != nil {
-			fmt.Println("configserver: failed to marshal config data, err:", err)
+			logx.Errorf("configserver: failed to marshal config data, err: %v", err)
 			return
 		}
 		if err = f(data); err != nil {
-			fmt.Println("configserver: failed to call OnChange, err:", err)
+			logx.Errorf("configserver: failed to call OnChange, err: %v", err)
 			return
 		}
 	}

@@ -7,14 +7,16 @@ import (
 	"time"
 )
 
-var ErrJobTimeout = errors.New("job timeout")
-
 func TestWithRetry(t *testing.T) {
 	var (
 		ErrTest = errors.New("测试异常")
 		handler = func(ctx context.Context) error {
 			t.Log("执行handler")
 			return ErrTest
+		}
+		successHandler = func(ctx context.Context) error {
+			t.Log("执行 successHandler")
+			return nil
 		}
 	)
 	type args struct {
@@ -28,35 +30,48 @@ func TestWithRetry(t *testing.T) {
 		wantErr error
 	}{
 		{
-			"1", args{
-			ctx:     context.Background(),
-			handler: handler,
-			opts:    []RetryOptions{},
-		}, ErrJobTimeout,
+			"1_timeout", args{
+				ctx:     context.Background(),
+				handler: handler,
+				opts: []RetryOptions{
+					WithRetryTimeout(50 * time.Millisecond),
+					WithRetryJetLagFunc(func(ctx context.Context, retryCount int, lastTime time.Duration) time.Duration {
+						return 20 * time.Millisecond
+					}),
+				},
+			}, ErrJobTimeout,
 		},
 		{
-			"2", args{
-			ctx:     context.Background(),
-			handler: handler,
-			opts: []RetryOptions{
-				WithRetryTimeout(3 * time.Second),
-				WithRetryJetLagFunc(func(ctx context.Context, retryCount int,
-					lastTime time.Duration) time.Duration {
-					return 500 * time.Millisecond
-				}),
-			},
-		}, ErrTest,
+			"2_exhaust_retries", args{
+				ctx:     context.Background(),
+				handler: handler,
+				opts: []RetryOptions{
+					WithRetryNums(2),
+					WithRetryTimeout(3 * time.Second),
+					WithRetryJetLagFunc(func(ctx context.Context, retryCount int,
+						lastTime time.Duration) time.Duration {
+						return 10 * time.Millisecond
+					}),
+				},
+			}, ErrTest,
 		},
 		{
-			"3", args{
-			ctx:     context.Background(),
-			handler: handler,
-			opts: []RetryOptions{
-				WithIsRetryFunc(func(ctx context.Context, retryCount int, err error) bool {
-					return false
-				}),
-			},
-		}, ErrTest,
+			"3_no_retry", args{
+				ctx:     context.Background(),
+				handler: handler,
+				opts: []RetryOptions{
+					WithIsRetryFunc(func(ctx context.Context, retryCount int, err error) bool {
+						return false
+					}),
+				},
+			}, ErrTest,
+		},
+		{
+			"4_success", args{
+				ctx:     context.Background(),
+				handler: successHandler,
+				opts:    []RetryOptions{},
+			}, nil,
 		},
 	}
 

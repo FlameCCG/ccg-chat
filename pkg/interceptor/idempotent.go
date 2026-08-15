@@ -2,10 +2,13 @@ package interceptor
 
 import (
 	"context"
-	"easy-chat/ccg-chat/pkg/xerr"
 	"fmt"
+	"time"
+
+	"easy-chat/ccg-chat/pkg/xerr"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/collection"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/utils"
 	"google.golang.org/grpc"
@@ -30,6 +33,13 @@ func ContextWithVal(ctx context.Context) context.Context {
 	return context.WithValue(ctx, Tkey, utils.NewUuid())
 }
 
+func ContextWithCustomKey(ctx context.Context, key string) context.Context {
+	if key == "" {
+		return ContextWithVal(ctx)
+	}
+	return context.WithValue(ctx, Tkey, key)
+}
+
 // 客户端拦截器
 func NewIdempotentClient(idempotent Idempotent) grpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
@@ -52,25 +62,21 @@ func NewIdempotentServer(idempotent Idempotent) grpc.UnaryServerInterceptor {
 			return handler(ctx, req)
 		}
 
-		fmt.Println("--------------->", "请求进入幂等性处理", "identity:", identity)
 		res, acquired := idempotent.TryAcquire(ctx, identity[0])
 
 		// 如果设置成功，说明任务没有执行
 		if acquired {
 			resp, err = handler(ctx, req)
-			fmt.Println("--------------->", "执行任务", identity)
-			idempotent.SaveResp(ctx, identity[0], resp, err)
+			_ = idempotent.SaveResp(ctx, identity[0], resp, err)
 			return resp, err
 		}
-		//任务已经有执行了
-		fmt.Println("--------------->", "任务在执行", "identity:", identity)
+		// 任务已经执行完成
 		if res != nil {
-			fmt.Println("--------------->", "任务已经执行完了", "identity:", identity)
 			return res, nil
 		}
-		// 可能还在执行中也可能已经超时了也可能出错了
+		// 可能还在执行中或超时
 		return nil, errors.WithStack(xerr.New(int(codes.DeadlineExceeded),
-			fmt.Sprintf("存在其他任务正在执行，请稍后重试，identity:%s", identity)))
+			fmt.Sprintf("存在其他任务正在执行，请稍后重试，identity:%s", identity[0])))
 	}
 }
 
@@ -87,9 +93,9 @@ type defaultIdempotent struct {
 
 // rpc端创建的默认的幂等性处理器
 func NewDefaultIdempotent(c redis.RedisConf) Idempotent {
-	cache, err := collection.NewCache(60 * 60)
+	cache, err := collection.NewCache(time.Hour)
 	if err != nil {
-		panic(err)
+		logx.Errorf("NewCache error: %v", err)
 	}
 	return &defaultIdempotent{
 		Redis: redis.MustNewRedis(c),
@@ -113,7 +119,7 @@ func (d *defaultIdempotent) IsIdempotentMethod(method string) bool {
 
 func (d *defaultIdempotent) TryAcquire(ctx context.Context, id string) (resp interface{}, isAcquired bool) {
 	// 基于redis实现
-	res, err := d.SetnxEx(id, "1", 60*60)
+	res, err := d.SetnxEx(id, "1", 3600)
 	if err != nil {
 		return nil, false
 	}
@@ -122,11 +128,25 @@ func (d *defaultIdempotent) TryAcquire(ctx context.Context, id string) (resp int
 		return nil, true
 	}
 	// 已经存在了
-	resp, _ = d.Cache.Get(id)
+	if d.Cache != nil {
+		resp, _ = d.Cache.Get(id)
+	}
 	return resp, false
 }
 
 func (d *defaultIdempotent) SaveResp(ctx context.Context, id string, resp interface{}, respErr error) error {
-	d.Cache.Set(id, 60*60)
+	if respErr != nil {
+		// 失败时清除 Redis 幂等标记，允许客户端重试
+		if d.Redis != nil {
+			_, _ = d.Redis.Del(id)
+		}
+		if d.Cache != nil {
+			d.Cache.Del(id)
+		}
+		return nil
+	}
+	if d.Cache != nil && resp != nil {
+		d.Cache.SetWithExpire(id, resp, time.Hour)
+	}
 	return nil
 }

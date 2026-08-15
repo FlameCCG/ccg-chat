@@ -13,7 +13,15 @@ func NewIdempotenceMiddleware() *IdempotentMiddleware {
 }
 func (m *IdempotentMiddleware) Handler(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		r = r.WithContext(interceptor.ContextWithVal(r.Context()))
+		key := r.Header.Get("X-Idempotency-Key")
+		if key == "" {
+			key = r.Header.Get("Idempotency-Key")
+		}
+		if key != "" {
+			r = r.WithContext(interceptor.ContextWithCustomKey(r.Context(), key))
+		} else {
+			r = r.WithContext(interceptor.ContextWithVal(r.Context()))
+		}
 		next(w, r)
 	}
 }
