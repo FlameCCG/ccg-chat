@@ -2,9 +2,10 @@ package websocket
 
 import (
 	"encoding/json"
-	"github.com/gorilla/websocket"
 	"net/url"
 	"sync"
+
+	"github.com/gorilla/websocket"
 )
 
 type Client interface {
@@ -20,7 +21,7 @@ type client struct {
 	mu   sync.Mutex
 }
 
-func NewClient(host string, opts ...DailOptions) *client {
+func NewClient(host string, opts ...DailOptions) (*client, error) {
 	opt := newDailOptions(opts...)
 	c := &client{
 		Conn: nil,
@@ -29,9 +30,17 @@ func NewClient(host string, opts ...DailOptions) *client {
 	}
 	conn, err := c.dail()
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 	c.Conn = conn
+	return c, nil
+}
+
+func MustNewClient(host string, opts ...DailOptions) *client {
+	c, err := NewClient(host, opts...)
+	if err != nil {
+		panic(err)
+	}
 	return c
 }
 
@@ -48,11 +57,13 @@ func (c *client) Send(v any) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	err = c.WriteMessage(websocket.TextMessage, data)
-	if err == nil {
-		return nil
+	if c.Conn != nil {
+		err = c.WriteMessage(websocket.TextMessage, data)
+		if err == nil {
+			return nil
+		}
+		_ = c.Conn.Close()
 	}
-	// todo: 再添加一个重连发送
 	conn, err := c.dail()
 	if err != nil {
 		return err
@@ -62,9 +73,24 @@ func (c *client) Send(v any) error {
 }
 
 func (c *client) Read(v any) error {
-	_, data, err := c.ReadMessage()
+	c.mu.Lock()
+	conn := c.Conn
+	c.mu.Unlock()
+	if conn == nil {
+		return websocket.ErrCloseSent
+	}
+	_, data, err := conn.ReadMessage()
 	if err != nil {
 		return err
 	}
 	return json.Unmarshal(data, v)
+}
+
+func (c *client) Close() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.Conn != nil {
+		return c.Conn.Close()
+	}
+	return nil
 }

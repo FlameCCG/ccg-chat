@@ -3,28 +3,37 @@ package websocket
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/gorilla/websocket"
-	"github.com/zeromicro/go-zero/core/logx"
-	"github.com/zeromicro/go-zero/core/threading"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/gorilla/websocket"
+	"github.com/zeromicro/go-zero/core/logx"
 )
 
 type Server struct {
 	sync.RWMutex
 	authentication Authentication
 	opt            *serverOption
-	*threading.TaskRunner
-	routes     map[string]HandlerFunc
-	addr       string
-	patten     string
-	connToUser map[*Conn]string
-	userToConn map[string]*Conn
-	upgrader   *websocket.Upgrader
+	routes         map[string]HandlerFunc
+	addr           string
+	patten         string
+	connToUser     map[*Conn]string
+	userToConn     map[string]*Conn
+	upgrader       *websocket.Upgrader
 	logx.Logger
+
+	httpServer  *http.Server
+	mux         *http.ServeMux
+	lifecycleMu sync.Mutex
+	stopping    bool
+	wg          sync.WaitGroup
+	stopOnce    sync.Once
+	startOnce   sync.Once
 }
+
 type AckType int
 
 const (
@@ -44,6 +53,11 @@ func (t AckType) ToString() string {
 }
 
 func (s *Server) AddRoute(rs []Route) {
+	s.Lock()
+	defer s.Unlock()
+	if s.routes == nil {
+		s.routes = make(map[string]HandlerFunc)
+	}
 	for _, r := range rs {
 		s.routes[r.Method] = r.Handler
 	}
@@ -51,7 +65,7 @@ func (s *Server) AddRoute(rs []Route) {
 
 func NewServer(addr string, opts ...ServerOptions) *Server {
 	opt := newServerOption(opts...)
-	return &Server{
+	s := &Server{
 		routes:         make(map[string]HandlerFunc),
 		opt:            opt,
 		authentication: opt.Authentication,
@@ -59,103 +73,161 @@ func NewServer(addr string, opts ...ServerOptions) *Server {
 		userToConn:     make(map[string]*Conn),
 		patten:         opt.patten,
 		addr:           addr,
-		upgrader:       &websocket.Upgrader{},
-		Logger:         logx.WithContext(context.Background()),
-		TaskRunner:     threading.NewTaskRunner(opt.concurrency),
+		upgrader: &websocket.Upgrader{
+			HandshakeTimeout: 10 * time.Second,
+			ReadBufferSize:   4096,
+			WriteBufferSize:  4096,
+		},
+		Logger: logx.WithContext(context.Background()),
+	}
+	s.mux = http.NewServeMux()
+	s.mux.HandleFunc(s.patten, s.ServerWs)
+	s.httpServer = &http.Server{
+		Addr:              addr,
+		Handler:           s.mux,
+		ReadHeaderTimeout: opt.httpReadHeaderTimeout,
+		ReadTimeout:       opt.httpReadTimeout,
+		WriteTimeout:      opt.httpWriteTimeout,
+		IdleTimeout:       opt.httpIdleTimeout,
+	}
+	return s
+}
+
+// readAck drains the ordered ACK queue. It is event-driven: FrameData and
+// FrameAck arrivals signal conn.ackNotify, timeouts are handled by one timer
+// at a time, and there is no time.After busy-poll loop.
+func (s *Server) readAck(conn *Conn) {
+	switch s.opt.ack {
+	case OnlyAck:
+		s.readAckOnly(conn)
+	case RigorAck:
+		s.readAckRigor(conn)
 	}
 }
 
-// 读取消息的ack
-func (s *Server) readAck(conn *Conn) {
-	fmt.Println(123)
+func (s *Server) readAckOnly(conn *Conn) {
 	for {
-		select {
-		case <-conn.done:
-			// 连接关闭
-			s.Infof("close read ack uid: %v", conn.Uid)
-			return
-		default:
-		}
-		// 从队列中读取新的消息
 		conn.messageMu.Lock()
-		//fmt.Println("len(conn.readMessage)", len(conn.readMessage))
 		if len(conn.readMessage) == 0 {
 			conn.messageMu.Unlock()
-			time.Sleep(100 * time.Microsecond)
+			if !conn.waitAckEvent() {
+				return
+			}
 			continue
 		}
 
-		// 取出第一个消息
 		msg := conn.readMessage[0]
-		fmt.Println("s.opt.ack", s.opt.ack)
-		// 判断ack的方式
-		switch s.opt.ack {
-		case OnlyAck: // 只需要一次应答
-			// 直接给客户端应答
-			s.Send(&Message{
-				FrameType: FrameAck,
-				Id:        msg.Id,
-				AckSeq:    msg.AckSeq + 1,
-			}, conn)
-			// 进行业务处理
-			// 从队列中删除消息
+		conn.readMessage = conn.readMessage[1:]
+		delete(conn.readMessageSeq, msg.Id)
+		conn.messageMu.Unlock()
+
+		ackSeq := msg.AckSeq + 1
+		if err := s.Send(&Message{
+			FrameType: FrameAck,
+			Id:        msg.Id,
+			AckSeq:    ackSeq,
+		}, conn); err != nil {
+			s.Infof("send ack error uid: %v mid: %v err: %v", conn.Uid, msg.Id, err)
+		}
+		if !s.dispatchMessage(conn, msg) {
+			return
+		}
+	}
+}
+
+func (s *Server) readAckRigor(conn *Conn) {
+	for {
+		conn.messageMu.Lock()
+		if len(conn.readMessage) == 0 {
+			conn.messageMu.Unlock()
+			if !conn.waitAckEvent() {
+				return
+			}
+			continue
+		}
+
+		msg := conn.readMessage[0]
+		state := conn.readMessageSeq[msg.Id]
+		if state == nil {
 			conn.readMessage = conn.readMessage[1:]
 			conn.messageMu.Unlock()
-			conn.messageChan <- msg
-		case RigorAck: // 相互之间都需要应答
-			// 先回
-			fmt.Println("msg.AckSeq", msg.AckSeq)
-			if msg.AckSeq == 0 {
-				// 还未确认，先回应确认
-				conn.readMessage[0].AckSeq++
-				conn.readMessage[0].ackTime = time.Now() // 服务端发给客户端的ack时间
-				s.Send(&Message{
-					FrameType: FrameAck,
-					Id:        msg.Id,
-					AckSeq:    msg.AckSeq,
-				}, conn)
-				s.Infof("message ack RigorAck mid %v, seq %v,ackTime %v", msg.Id, msg.AckSeq, msg.ackTime)
-				conn.messageMu.Unlock()
-				continue
-			}
-			// 已经确认过，第二次确认
-			// 1. 客户端返回结果，再一次确认
-			// 得到客户端的的序号
-			msgReq := conn.readMessageSeq[msg.Id]
-			if msgReq.AckSeq > msg.AckSeq {
-				// 说明客户端已经确认过，直接处理消息
-				conn.readMessage = conn.readMessage[1:]
-				conn.messageMu.Unlock()
-				conn.messageChan <- msg
-				s.Infof("message ack RigorAck success mid: %v", msg.Id)
-				continue
-			}
+			continue
+		}
 
-			// 2. 客户端没有确认，考虑是否超过了ack的确认时间
-			val := s.opt.ackTimeout - time.Since(msg.ackTime)
-			if !msg.ackTime.IsZero() && val <= 0 {
-				// 2.2 超过结束确认
-				delete(conn.readMessageSeq, msg.Id)
-				conn.readMessage = conn.readMessage[1:]
-				conn.messageMu.Unlock()
-				continue
+		if state.serverAckSeq > 0 && state.clientAckSeq >= state.serverAckSeq {
+			conn.readMessage = conn.readMessage[1:]
+			delete(conn.readMessageSeq, msg.Id)
+			conn.messageMu.Unlock()
+
+			s.Infof("message ack RigorAck success mid: %v", msg.Id)
+			if !s.dispatchMessage(conn, msg) {
+				return
 			}
-			// 2.1 未超过，重新发送
-			s.Send(&Message{
+			continue
+		}
+
+		if state.serverAckSeq == 0 {
+			state.serverAckSeq = 1
+			state.ackTime = time.Now()
+			conn.messageMu.Unlock()
+
+			if err := s.Send(&Message{
 				FrameType: FrameAck,
 				Id:        msg.Id,
-				AckSeq:    msg.AckSeq,
-			}, conn)
+				AckSeq:    state.serverAckSeq,
+			}, conn); err != nil {
+				s.Infof("send ack error uid: %v mid: %v err: %v", conn.Uid, msg.Id, err)
+			}
+			continue
+		}
+
+		elapsed := time.Since(state.ackTime)
+		if elapsed < s.opt.ackTimeout {
 			conn.messageMu.Unlock()
-			time.Sleep(3 * time.Second)
+			if !conn.waitAckEventOrTimer(s.opt.ackTimeout - elapsed) {
+				return
+			}
+			continue
+		}
+
+		if state.errCount >= 3 {
+			conn.readMessage = conn.readMessage[1:]
+			delete(conn.readMessageSeq, msg.Id)
+			conn.messageMu.Unlock()
+			s.Errorf("message ack RigorAck retry exceeded uid: %v mid: %v", conn.Uid, msg.Id)
+			continue
+		}
+		state.errCount++
+		state.ackTime = time.Now()
+		conn.messageMu.Unlock()
+
+		if err := s.Send(&Message{
+			FrameType: FrameAck,
+			Id:        msg.Id,
+			AckSeq:    state.serverAckSeq,
+		}, conn); err != nil {
+			s.Infof("send ack error uid: %v mid: %v err: %v", conn.Uid, msg.Id, err)
 		}
 	}
 }
 
 func (s *Server) ServerWs(w http.ResponseWriter, r *http.Request) {
+	s.lifecycleMu.Lock()
+	if s.stopping {
+		s.lifecycleMu.Unlock()
+		http.Error(w, "server is shutting down", http.StatusServiceUnavailable)
+		return
+	}
+	s.wg.Add(1)
+	s.lifecycleMu.Unlock()
+
+	handedOff := false
 	defer func() {
-		if r := recover(); r != nil {
-			s.Errorf("server handler ws panic: %v", r)
+		if rec := recover(); rec != nil {
+			s.Errorf("server handler ws panic: %v", rec)
+		}
+		if !handedOff {
+			s.wg.Done()
 		}
 	}()
 	conn := NewConn(s, w, r)
@@ -163,49 +235,75 @@ func (s *Server) ServerWs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.authentication.Auth(w, r) {
-		s.Send(&Message{FrameType: FrameData, Data: fmt.Sprintf("auth failed")}, conn)
-		conn.Close()
+		_ = s.Send(&Message{FrameType: FrameData, Data: "auth failed"}, conn)
+		_ = conn.Close()
 		return
 	}
 	s.addConn(conn, r)
-	go s.handlerConn(conn)
+
+	handedOff = true
+	go func() {
+		defer s.wg.Done()
+		defer func() {
+			if rec := recover(); rec != nil {
+				s.Errorf("websocket handler conn panic uid: %v panic: %v", conn.Uid, rec)
+			}
+		}()
+		s.handlerConn(conn)
+	}()
 }
 
-// 读取之后任务的处理
+// handlerWrite is a single serial worker per connection. Messages are never
+// handled in a goroutine-per-message fashion, so order is preserved and the
+// number of goroutines is bounded by the number of connections.
 func (s *Server) handlerWrite(conn *Conn) {
 	for {
 		select {
 		case <-conn.done:
-			// 连接关闭
 			return
-		case message := <-conn.messageChan:
-			// 每条消息交给 goroutine 处理，避免阻塞
-			go func(msg *Message) {
-				switch msg.FrameType {
-				case FramePing:
-					// ping/pong 一般直接同步写，不必太复杂
-					s.Send(Message{FrameType: FramePing}, conn)
-				case FrameData:
-					fmt.Println("handlerWrite message", msg)
-					// 根据 method 找到对应的 handler
-					if handler, ok := s.routes[msg.Method]; ok {
-						handler(s, conn, msg)
-					} else {
-						s.Send(&Message{
-							FrameType: FrameData,
-							Data:      fmt.Sprintf("method %s not found", msg.Method),
-						}, conn)
-					}
-				}
-
-				// ack 的清理逻辑也要保证线程安全
-				if s.isAck(msg) {
-					conn.messageMu.Lock()
-					delete(conn.readMessageSeq, msg.Id)
-					conn.messageMu.Unlock()
-				}
-			}(message)
+		case msg, ok := <-conn.messageChan:
+			if !ok {
+				return
+			}
+			s.dispatchMessage(conn, msg)
 		}
+	}
+}
+
+func (s *Server) dispatchMessage(conn *Conn, msg *Message) (alive bool) {
+	alive = true
+	defer func() {
+		if rec := recover(); rec != nil {
+			s.Errorf("websocket message handler panic uid: %v method: %v panic: %v", conn.Uid, msg.Method, rec)
+		}
+	}()
+	if conn.Closed() {
+		return false
+	}
+
+	switch msg.FrameType {
+	case FramePing:
+		_ = s.Send(&Message{FrameType: FramePing}, conn)
+		return true
+	case FrameErr:
+		s.Infof("client error frame uid: %v data: %v", conn.Uid, msg.Data)
+		return true
+	case FrameData, FrameNoAck:
+		s.RLock()
+		handler := s.routes[msg.Method]
+		s.RUnlock()
+		if handler == nil {
+			_ = s.Send(&Message{
+				FrameType: FrameData,
+				Data:      fmt.Sprintf("method %s not found", msg.Method),
+			}, conn)
+			return true
+		}
+		handler(s, conn, msg)
+		return true
+	default:
+		_ = s.Send(NewErrMessage(fmt.Errorf("unsupported frame type %d", msg.FrameType)), conn)
+		return true
 	}
 }
 
@@ -221,11 +319,13 @@ func (s *Server) Send(msg interface{}, conns ...*Conn) error {
 		return nil
 	}
 	data, err := json.Marshal(msg)
-	fmt.Println("send message", string(data))
 	if err != nil {
 		return err
 	}
 	for _, conn := range conns {
+		if conn == nil || conn.Closed() {
+			continue
+		}
 		if err = conn.WriteMessage(websocket.TextMessage, data); err != nil {
 			s.Logger.Infof("write message error: %v", err)
 			continue
@@ -236,19 +336,35 @@ func (s *Server) Send(msg interface{}, conns ...*Conn) error {
 
 func (s *Server) addConn(conn *Conn, req *http.Request) {
 	uid := s.authentication.UserId(req)
-	fmt.Println("add conn", uid)
-	s.RWMutex.Lock()
-	defer s.RWMutex.Unlock()
+	conn.Uid = uid
 
-	// 如果用户已经存在，则关闭之前的连接
-	if c := s.userToConn[uid]; c != nil {
-		c.Close()
+	s.RWMutex.Lock()
+	oldConn := s.userToConn[uid]
+	if oldConn != nil && oldConn != conn {
+		delete(s.connToUser, oldConn)
 	}
 	s.connToUser[conn] = uid
 	s.userToConn[uid] = conn
-	for uidd, c := range s.userToConn {
-		fmt.Printf("connToUser uid %v, conn %v\n", uidd, c)
+	s.RWMutex.Unlock()
+
+	if oldConn != nil && oldConn != conn {
+		s.disconnect(oldConn, uid)
+		_ = oldConn.Close()
 	}
+	if s.opt.onConnect != nil && uid != "" {
+		s.opt.onConnect(uid)
+	}
+}
+
+func (s *Server) disconnect(conn *Conn, uid string) {
+	if uid == "" {
+		return
+	}
+	conn.disconnectOnce.Do(func() {
+		if s.opt.onDisconnect != nil {
+			s.opt.onDisconnect(uid)
+		}
+	})
 }
 
 func (s *Server) GetConn(uid string) *Conn {
@@ -265,7 +381,9 @@ func (s *Server) GetConns(uids ...string) []*Conn {
 	defer s.RWMutex.RUnlock()
 	res := make([]*Conn, 0, len(uids))
 	for _, uid := range uids {
-		res = append(res, s.userToConn[uid])
+		if c, ok := s.userToConn[uid]; ok && c != nil && !c.Closed() {
+			res = append(res, c)
+		}
 	}
 	return res
 }
@@ -275,80 +393,151 @@ func (s *Server) GetUsers(conns ...*Conn) []string {
 	defer s.RWMutex.RUnlock()
 	var res []string
 	if len(conns) == 0 {
-		// 获取全部
 		res = make([]string, 0, len(s.connToUser))
 		for _, uid := range s.connToUser {
-			res = append(res, uid)
+			if uid != "" {
+				res = append(res, uid)
+			}
 		}
-	} else {
-		// 获取部分
-		res = make([]string, 0, len(conns))
-		for _, conn := range conns {
-			res = append(res, s.connToUser[conn])
+		return res
+	}
+	res = make([]string, 0, len(conns))
+	for _, conn := range conns {
+		if uid, ok := s.connToUser[conn]; ok && uid != "" {
+			res = append(res, uid)
 		}
 	}
 	return res
 }
 
 func (s *Server) Close(conn *Conn) {
-	s.RWMutex.Lock()
-	defer s.RWMutex.Unlock()
-	uid := s.connToUser[conn]
-	if uid == "" {
-		// 已经被关闭
+	if conn == nil {
 		return
 	}
+	s.RWMutex.Lock()
+	uid := s.connToUser[conn]
 	delete(s.connToUser, conn)
-	delete(s.userToConn, uid)
-	conn.Close()
+	if uid != "" && s.userToConn[uid] == conn {
+		delete(s.userToConn, uid)
+	}
+	s.RWMutex.Unlock()
+	s.disconnect(conn, uid)
+	_ = conn.Close()
 }
+
 func (s *Server) handlerConn(conn *Conn) {
 	uids := s.GetUsers(conn)
-	conn.Uid = uids[0]
-
-	// 处理消息
-	go s.handlerWrite(conn)
-	fmt.Println("s.isAck(nil)", s.isAck(nil))
-	if s.isAck(nil) {
-		go s.readAck(conn)
+	if len(uids) > 0 {
+		conn.Uid = uids[0]
 	}
 
+	var children sync.WaitGroup
+	children.Add(1)
+	go func() {
+		defer children.Done()
+		s.handlerWrite(conn)
+	}()
+	if s.isAck(nil) {
+		children.Add(1)
+		go func() {
+			defer children.Done()
+			s.readAck(conn)
+		}()
+	}
+
+	defer func() {
+		s.Close(conn)
+		children.Wait()
+	}()
+
 	for {
-		_, msg, err := conn.ReadMessage()
+		if s.opt.readTimeout > 0 {
+			_ = conn.SetReadDeadline(time.Now().Add(s.opt.readTimeout))
+		}
+		_, data, err := conn.ReadMessage()
 		if err != nil {
-			s.Errorf("websocket read message error: %v", err)
-			s.Close(conn)
+			if !errors.Is(err, websocket.ErrCloseSent) {
+				s.Errorf("websocket read message error uid: %v err: %v", conn.Uid, err)
+			}
 			return
 		}
 		var message Message
-		if err = json.Unmarshal(msg, &message); err != nil {
-			s.Errorf("unmarshal message error: %v", err)
-			s.Close(conn)
+		if err = json.Unmarshal(data, &message); err != nil {
+			_ = s.Send(NewErrMessage(fmt.Errorf("invalid message: %v", err)), conn)
 			return
 		}
-		// 根据消息的类型进行处理
 		if s.isAck(&message) {
-			s.Infof("conn message read ack msg: %v", message)
-			conn.appendMsgMq(&message)
-		} else {
-			// 不需要ack，直接处理消息
-			conn.messageChan <- &message
+			if err := conn.appendMsgMq(&message); err != nil {
+				s.Infof("reject ack frame uid: %v err: %v", conn.Uid, err)
+				_ = s.Send(NewErrMessage(err), conn)
+				if errors.Is(err, ErrAckQueueFull) || errors.Is(err, ErrMessageQueueFull) {
+					return
+				}
+			}
+			continue
+		}
+
+		if err := conn.enqueueMessage(&message); err != nil {
+			s.Infof("enqueue message error uid: %v err: %v", conn.Uid, err)
+			_ = s.Send(NewErrMessage(err), conn)
+			if errors.Is(err, ErrMessageQueueFull) {
+				return
+			}
+			return
 		}
 	}
 }
 
+// isAck reports whether the frame should be managed by the ACK state
+// machine. Only Data frames wait for an ACK; Ack/Ping/Err/NoAck frames are
+// explicitly routed elsewhere.
 func (s *Server) isAck(msg *Message) bool {
 	if msg == nil {
 		return s.opt.ack != NoAck
 	}
-	return s.opt.ack != NoAck && msg.FrameType != FrameNoAck
+	return s.opt.ack != NoAck && msg.FrameType == FrameData
 }
 
-func (s *Server) Start() {
-	http.HandleFunc(s.patten, s.ServerWs)
-	s.Info(http.ListenAndServe(s.addr, nil))
+func (s *Server) Start() error {
+	s.startOnce.Do(func() {
+		s.Info("websocket server start")
+	})
+	return s.httpServer.ListenAndServe()
 }
 
 func (s *Server) Stop() {
-	fmt.Println("server stop")
+	s.stopOnce.Do(func() {
+		s.lifecycleMu.Lock()
+		s.stopping = true
+		s.lifecycleMu.Unlock()
+		s.Info("websocket server stopping")
+
+		s.RWMutex.RLock()
+		conns := make([]*Conn, 0, len(s.connToUser))
+		for conn := range s.connToUser {
+			conns = append(conns, conn)
+		}
+		s.RWMutex.RUnlock()
+		for _, conn := range conns {
+			s.Close(conn)
+		}
+
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := s.httpServer.Shutdown(ctx); err != nil {
+			s.Infof("http server shutdown err: %v", err)
+		}
+
+		done := make(chan struct{})
+		go func() {
+			s.wg.Wait()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			s.Errorf("websocket server stop: background goroutines did not exit in time")
+		}
+		s.Info("websocket server stopped")
+	})
 }

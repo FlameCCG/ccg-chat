@@ -21,7 +21,7 @@ type chatLogModel interface {
 	Delete(ctx context.Context, id string) (int64, error)
 	ListBySendTime(ctx context.Context, conversationId string, startSendTime, endSendTime, limit int64) ([]*ChatLog, error)
 	ListByMsgIds(ctx context.Context, Ids []string) ([]*ChatLog, error)
-	UpdateMakeRead(ctx context.Context,id primitive.ObjectID,readRecords []byte) error
+	UpdateMakeRead(ctx context.Context, ids []primitive.ObjectID, readRecords []byte, readUser string) error
 }
 
 type defaultChatLogModel struct {
@@ -64,7 +64,18 @@ func (m *defaultChatLogModel) FindOne(ctx context.Context, id string) (*ChatLog,
 func (m *defaultChatLogModel) Update(ctx context.Context, data *ChatLog) (*mongo.UpdateResult, error) {
 	data.UpdateAt = time.Now()
 
-	res, err := m.conn.UpdateOne(ctx, bson.M{"_id": data.ID}, bson.M{"$set": data})
+	if data.ID.IsZero() {
+		return nil, ErrInvalidObjectId
+	}
+	res, err := m.conn.UpdateOne(ctx, bson.M{"_id": data.ID}, bson.M{
+		"$set": bson.M{
+			"msgContent":  data.MsgContent,
+			"status":      data.Status,
+			"readRecords": data.ReadRecords,
+			"readUsers":   data.ReadUsers,
+			"updateAt":    data.UpdateAt,
+		},
+	})
 	return res, err
 }
 
@@ -78,22 +89,34 @@ func (m *defaultChatLogModel) Delete(ctx context.Context, id string) (int64, err
 	return res, err
 }
 
-
-
-func (m *defaultChatLogModel) UpdateMakeRead(ctx context.Context,id primitive.ObjectID,readRecords []byte) error{
-	_ , err := m.conn.UpdateOne(ctx, bson.M{"_id": id},
-		bson.M{"$set": bson.M{
-		"readRecords": readRecords,
-	}})
+func (m *defaultChatLogModel) UpdateMakeRead(ctx context.Context, ids []primitive.ObjectID, readRecords []byte, readUser string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	update := bson.M{}
+	if readUser != "" {
+		// Atomic membership update: different readers can never overwrite
+		// one another, and multiple messages are updated in one command.
+		update["$addToSet"] = bson.M{"readUsers": readUser}
+	} else {
+		update["$set"] = bson.M{"readRecords": readRecords}
+	}
+	_, err := m.conn.UpdateMany(ctx, bson.M{"_id": bson.M{"$in": ids}}, update)
 	return err
 }
 
 func (m *defaultChatLogModel) ListByMsgIds(ctx context.Context, msgIds []string) ([]*ChatLog, error) {
 	var data []*ChatLog
-	ids := make([]primitive.ObjectID, 0,len(msgIds))
+	ids := make([]primitive.ObjectID, 0, len(msgIds))
 	for _, id := range msgIds {
-		oid, _ := primitive.ObjectIDFromHex(id)
-		ids = append(ids,oid )
+		oid, err := primitive.ObjectIDFromHex(id)
+		if err != nil {
+			return nil, ErrInvalidObjectId
+		}
+		ids = append(ids, oid)
+	}
+	if len(ids) == 0 {
+		return nil, nil
 	}
 	filter := bson.M{
 		"_id": bson.M{

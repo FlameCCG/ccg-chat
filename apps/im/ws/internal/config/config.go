@@ -1,6 +1,10 @@
 package config
 
-import "github.com/zeromicro/go-zero/core/service"
+import (
+	"github.com/zeromicro/go-zero/core/service"
+	"github.com/zeromicro/go-zero/core/stores/redis"
+	"github.com/zeromicro/go-zero/zrpc"
+)
 
 type Config struct {
 	service.ServiceConf
@@ -13,11 +17,15 @@ type Config struct {
 		Db  string
 	}
 	MsgChatTransfer struct {
-		Topic string
-		Addrs []string
+		Topic       string
+		Addrs       []string
+		PushTimeout int64 `json:",default=5"`
 	}
 	MsgReadTransfer struct {
-		Topic string
-		Addrs []string
+		Topic       string
+		Addrs       []string
+		PushTimeout int64 `json:",default=5"`
 	}
+	SocialRpc zrpc.RpcClientConf
+	Redisx    redis.RedisConf
 }

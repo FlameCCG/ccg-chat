@@ -1,6 +1,8 @@
 package push
 
 import (
+	"errors"
+
 	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
 	"easy-chat/ccg-chat/apps/im/ws/websocket"
 	"easy-chat/ccg-chat/apps/im/ws/ws"
@@ -8,37 +10,40 @@ import (
 	"github.com/mitchellh/mapstructure"
 )
 
-// kafka的消费方回把消息发到这里
+// Push is called by the task-mq system client. Only the system connection
+// may invoke it; ordinary users cannot inject messages to arbitrary peers.
 func Push(svc *svc.ServiceContext) websocket.HandlerFunc {
 	return func(srv *websocket.Server, conn *websocket.Conn, msg *websocket.Message) {
-		var data ws.Push
-		sconn := srv.GetConn(data.SendId)
-		if err := mapstructure.Decode(msg.Data, &data); err != nil {
-			srv.Send(websocket.NewErrMessage(err), sconn)
+		if conn.Uid != constants.SYSTEM_ROOT_UID {
 			return
 		}
+		var data ws.Push
+		if err := mapstructure.Decode(msg.Data, &data); err != nil {
+			srv.Infof("invalid push payload: %v", err)
+			return
+		}
+		sconn := srv.GetConn(data.SendId)
 		switch data.ChatType {
 		case constants.SingleChatType:
 			if err := single(srv, &data, data.RecvId); err != nil {
-				srv.Send(websocket.NewErrMessage(err), sconn)
+				_ = srv.Send(websocket.NewErrMessage(err), sconn)
 			}
 		case constants.GroupChatType:
 			if err := group(srv, &data, data.RecvIds); err != nil {
-				srv.Send(websocket.NewErrMessage(err), sconn)
+				_ = srv.Send(websocket.NewErrMessage(err), sconn)
 			}
+		default:
+			srv.Infof("push ignored invalid chat type: %v", data.ChatType)
 		}
 	}
 }
 
 func single(srv *websocket.Server, data *ws.Push, recvId string) error {
-	// 发送的目标
-	tconns := srv.GetConn(recvId)
-	// 离线的状态
-	if tconns == nil {
-		// todo 目标离线
+	tconns := srv.GetConns(recvId)
+	if len(tconns) == 0 {
 		return nil
 	}
-	srv.Infof("push msg %v", data)
+	srv.Infof("push msg to %v count %d", recvId, len(tconns))
 	return srv.Send(websocket.NewMessage(data.SendId, &ws.Chat{
 		ConversationId: data.ConversationId,
 		ChatType:       data.ChatType,
@@ -49,17 +54,20 @@ func single(srv *websocket.Server, data *ws.Push, recvId string) error {
 			MType:       data.MType,
 			Content:     data.Content,
 		},
-	}), tconns)
+	}), tconns...)
 }
 
 func group(srv *websocket.Server, data *ws.Push, recvIds []string) error {
-	// todo 群聊
+	if len(recvIds) == 0 {
+		return errors.New("group push has no recipients")
+	}
 	for _, recvId := range recvIds {
-		func(id string) {
-			srv.Schedule(func() {
-				single(srv, data, id)
-			})
-		}(recvId)
+		if recvId == data.SendId {
+			continue
+		}
+		if err := single(srv, data, recvId); err != nil {
+			srv.Infof("group push failed recvId: %v err: %v", recvId, err)
+		}
 	}
 	return nil
 }

@@ -2,13 +2,14 @@ package handler
 
 import (
 	"context"
+	"net/http"
+
 	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
 	"easy-chat/ccg-chat/pkg/ctxdata"
-	"fmt"
+
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/rest/token"
-	"net/http"
 )
 
 type JWTAuth struct {
@@ -26,21 +27,27 @@ func NewJWTAuth(svc *svc.ServiceContext) *JWTAuth {
 }
 
 func (J *JWTAuth) Auth(w http.ResponseWriter, r *http.Request) bool {
-	fmt.Println("Auth")
 	parseToken, err := J.parser.ParseToken(r, J.svc.Config.JwtAuth.AccessSecret, "")
 	if err != nil {
-		J.Errorf("parse parseToken error: %v", err)
+		J.Errorf("parse token error: %v", err)
 		return false
 	}
 	if !parseToken.Valid {
+		J.Infof("invalid token")
 		return false
 	}
 	claims, ok := parseToken.Claims.(jwt.MapClaims)
 	if !ok {
+		J.Infof("invalid token claims type")
 		return false
 	}
-	fmt.Println("claims['uid']", claims["uid"])
-	*r = *r.WithContext(context.WithValue(r.Context(), ctxdata.Identify, claims["uid"]))
+	uid, _ := claims["uid"].(string)
+	if uid == "" {
+		J.Infof("token missing uid claim")
+		return false
+	}
+	*r = *r.WithContext(context.WithValue(r.Context(), ctxdata.Identify, uid))
+	J.Infof("websocket authenticated")
 	return true
 }
 

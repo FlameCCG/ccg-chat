@@ -36,4 +36,14 @@ type (
 		ConversationId     string   `mapstructure:"conversationId"`
 		MsgIds             []string `mapstructure:"msgIds"`
 	}
+	// ChatReceipt is the business-level ack sent by the WS gateway after
+	// Kafka accepts the message (accepted) and by the task-mq consumer after
+	// Mongo persists it (persisted).
+	ChatReceipt struct {
+		ClientMsgId    string `mapstructure:"clientMsgId" json:"clientMsgId"`
+		ConversationId string `mapstructure:"conversationId" json:"conversationId"`
+		SendId         string `mapstructure:"sendId,omitempty" json:"sendId,omitempty"`
+		MsgId          string `mapstructure:"msgId,omitempty" json:"msgId,omitempty"`
+		Status         string `mapstructure:"status" json:"status"`
+	}
 )

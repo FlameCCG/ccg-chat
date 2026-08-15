@@ -10,10 +10,23 @@ Mongo:
 
 MsgChatTransfer:
   Topic: msgChatTransfer
+  PushTimeout: 5
   Addrs:
     - 192.168.40.6:9092
 
 MsgReadTransfer:
   Topic: msgReadTransfer
+  PushTimeout: 5
   Addrs:
     - 192.168.40.6:9092
+
+SocialRpc:
+  Etcd:
+    Hosts:
+      - 192.168.40.6:3379
+    Key: social.rpc
+
+Redisx:
+  Host: 192.168.40.6:16379
+  Type: node
+  Pass: easy-chat

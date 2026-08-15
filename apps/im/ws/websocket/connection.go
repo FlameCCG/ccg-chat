@@ -1,160 +1,261 @@
 package websocket
 
 import (
-	"fmt"
-	"github.com/gorilla/websocket" // WebSocket 库
+	"errors"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/gorilla/websocket"
 )
 
-// Conn 封装了 WebSocket 连接，增加了“空闲检测”和“关闭信号”等功能
-type Conn struct {
-	idleMu            sync.Mutex    // 用于保护 idle 字段的互斥锁
-	*websocket.Conn                 // gorilla/websocket 提供的底层连接对象
-	Uid               string        // 用户 ID
-	s                 *Server       // 指向所在的 Server 对象（管理所有连接）
-	idle              time.Time     // 记录上次写消息的时间点，用来判断是否空闲
-	maxConnectionIdle time.Duration // 允许的最大空闲时长
-	done              chan struct{} // 关闭信号，用来通知 goroutine 停止
-	messageMu         sync.Mutex
-	readMessage       []*Message          // 缓存读取的消息队列
-	readMessageSeq    map[string]*Message // key为消息的id
-	messageChan       chan *Message
+var (
+	ErrConnClosed         = errors.New("websocket connection closed")
+	ErrMessageQueueFull   = errors.New("websocket message queue full")
+	ErrEmptyMessageId     = errors.New("empty message id")
+	ErrDuplicateMessageId = errors.New("duplicate message id")
+	ErrAckQueueFull       = errors.New("ack queue full")
+	ErrAckUnknownMessage  = errors.New("ack for unknown message")
+	ErrInvalidFrameForAck = errors.New("only data frames can enter ack queue")
+)
+
+// ackState is the per-message ACK state kept while a connection runs in ACK mode.
+// The original Data frame is stored separately in readMessage to preserve order.
+type ackState struct {
+	msg          *Message
+	clientAckSeq int
+	serverAckSeq int
+	ackTime      time.Time
+	errCount     int
 }
 
-// NewConn 创建一个新的 WebSocket 连接并包装成 Conn
+// Conn wraps a WebSocket connection with idle detection, an ACK state
+// machine and bounded in-memory queues.
+type Conn struct {
+	*websocket.Conn
+
+	Uid string
+	s   *Server
+
+	writeMu   sync.Mutex
+	closeOnce sync.Once
+	done      chan struct{}
+
+	// lastActive is an atomic nanosecond timestamp updated on every
+	// successful read or write. keepAlive uses it instead of the old
+	// zero-value time.Time sentinel, which was reversed.
+	lastActive atomic.Int64
+
+	maxConnectionIdle  time.Duration
+	maxPendingMessages int
+
+	messageMu      sync.Mutex
+	readMessage    []*Message
+	readMessageSeq map[string]*ackState
+	messageChan    chan *Message
+	ackNotify      chan struct{}
+
+	disconnectOnce sync.Once
+}
+
+// NewConn upgrades an HTTP request and starts the idle watchdog.
 func NewConn(s *Server, w http.ResponseWriter, r *http.Request) *Conn {
-	// 使用 gorilla/websocket 提供的升级器，把 HTTP 连接升级为 WebSocket
 	c, err := s.upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		s.Errorf("upgrade err: %v", err)
 		return nil
 	}
-	// 初始化 Conn
 	conn := &Conn{
-		Conn:              c,
-		s:                 s,
-		idle:              time.Now(), // 刚建立时，认为刚“活跃”过
-		maxConnectionIdle: s.opt.maxConnectionIdle,
-		done:              make(chan struct{}), // 用于关闭信号
-		readMessage:       make([]*Message, 0, 2),
-		readMessageSeq:    make(map[string]*Message, 2),
-		messageChan:       make(chan *Message, 1),
-		messageMu:         sync.Mutex{},
+		Conn:               c,
+		s:                  s,
+		maxConnectionIdle:  s.opt.maxConnectionIdle,
+		maxPendingMessages: s.opt.maxPendingMessages,
+		done:               make(chan struct{}),
+		readMessage:        make([]*Message, 0, 2),
+		readMessageSeq:     make(map[string]*ackState, 2),
+		messageChan:        make(chan *Message, s.opt.messageQueueSize),
+		ackNotify:          make(chan struct{}, 1),
 	}
-	go conn.keepAlive() // 启动空闲监控 goroutine
+	conn.SetReadLimit(s.opt.readLimit)
+	conn.touch()
+	go conn.keepAlive()
 	return conn
 }
 
-func (c *Conn) appendMsgMq(msg *Message) {
+func (c *Conn) touch() {
+	c.lastActive.Store(time.Now().UnixNano())
+	if c.s != nil && c.s.opt.onActivity != nil && c.Uid != "" {
+		c.s.opt.onActivity(c.Uid)
+	}
+}
+
+// Closed reports whether the connection has been closed or the server has
+// asked this connection to stop.
+func (c *Conn) Closed() bool {
+	select {
+	case <-c.done:
+		return true
+	default:
+		return false
+	}
+}
+
+func (c *Conn) signalAck() {
+	select {
+	case c.ackNotify <- struct{}{}:
+	default:
+	}
+}
+
+// appendMsgMq handles a frame read from the client while the server is in
+// ACK mode. Only FrameData may create pending state; only FrameAck may
+// advance an existing pending state. The queue and map are bounded and
+// every Data frame must carry a non-empty, connection-unique ID.
+func (c *Conn) appendMsgMq(msg *Message) error {
 	c.messageMu.Lock()
 	defer c.messageMu.Unlock()
 
-	// 看是否已经存在
-	if m, ok := c.readMessageSeq[msg.Id]; ok {
-		// 已经存在，该消息已经有ack的确认
-		if len(c.readMessage) == 0 {
-			// 读队列为空
-			return
+	switch msg.FrameType {
+	case FrameAck:
+		if msg.Id == "" {
+			return ErrEmptyMessageId
 		}
-		//  m.AckSeq >= msg.AckSeq
-		if m.AckSeq >= msg.AckSeq {
-			// 没有进行ack的确认,也有可能是重复的ack消息
-			return
+		state, ok := c.readMessageSeq[msg.Id]
+		if !ok {
+			return ErrAckUnknownMessage
 		}
-		// 更新队列
-		c.readMessageSeq[msg.Id] = msg
-		fmt.Println("readMessageSeq123123123213", c.readMessageSeq)
-		return
+		if msg.AckSeq > state.clientAckSeq {
+			state.clientAckSeq = msg.AckSeq
+			c.signalAck()
+		}
+		return nil
+
+	case FrameData:
+		if msg.Id == "" {
+			return ErrEmptyMessageId
+		}
+		if _, exists := c.readMessageSeq[msg.Id]; exists {
+			return ErrDuplicateMessageId
+		}
+		if len(c.readMessage) >= c.maxPendingMessages {
+			return ErrAckQueueFull
+		}
+		c.readMessage = append(c.readMessage, msg)
+		c.readMessageSeq[msg.Id] = &ackState{msg: msg}
+		c.signalAck()
+		return nil
+
+	default:
+		return ErrInvalidFrameForAck
 	}
-	// 还没有ack的确认，避免客户端重复发送多余的ack消息，第一次不带FrameAck第二次发带FrameAck
-	if msg.FrameType == FrameAck {
-		return
-	}
-	c.readMessage = append(c.readMessage, msg)
-	fmt.Println("readMessage", c.readMessage)
-	c.readMessageSeq[msg.Id] = msg
 }
 
-// ReadMessage 从客户端读取一条消息
+// enqueueMessage delivers a non-ACK frame (or a frame already released by
+// the ACK state machine) to the per-connection serial worker. It never
+// blocks forever and never grows without bound.
+func (c *Conn) enqueueMessage(msg *Message) error {
+	select {
+	case <-c.done:
+		return ErrConnClosed
+	default:
+	}
+	select {
+	case c.messageChan <- msg:
+		return nil
+	case <-c.done:
+		return ErrConnClosed
+	default:
+		return ErrMessageQueueFull
+	}
+}
+
+// waitAckEvent blocks until an ACK-related event arrives or the connection
+// closes. All ACK modes use this channel instead of time.After polling.
+func (c *Conn) waitAckEvent() bool {
+	select {
+	case <-c.done:
+		return false
+	case <-c.ackNotify:
+		return true
+	}
+}
+
+// waitAckEventOrTimer is event-driven timeout waiting without busy polling.
+func (c *Conn) waitAckEventOrTimer(d time.Duration) bool {
+	if d <= 0 {
+		return c.waitAckEvent()
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-c.done:
+		return false
+	case <-c.ackNotify:
+		return true
+	case <-timer.C:
+		return true
+	}
+}
+
+// ReadMessage reads a message and updates the last-activity timestamp.
 func (c *Conn) ReadMessage() (msgType int, p []byte, err error) {
-	defer c.idleMu.Unlock()
-	// 直接调用底层 websocket 的读取方法
 	msgType, p, err = c.Conn.ReadMessage()
-	c.idleMu.Lock()
-	fmt.Println("ReadMessage", msgType, string(p), err)
-	// 这里把 idle 设置为零值，表示“正在读取，不更新空闲时间”
-	// idle 只在写入时更新（见 WriteMessage）
-	c.idle = time.Time{}
+	if err == nil {
+		c.touch()
+	}
 	return
 }
 
-// Close 关闭连接，并发出 done 信号
+// Close closes the connection and signals every goroutine parked on done.
 func (c *Conn) Close() error {
-	select {
-	case <-c.done:
-		// 如果 done 已经关闭，不重复关闭
-	default:
-		close(c.done) // 通知相关 goroutine 退出
-	}
-	fmt.Println("Close")
-	return c.Conn.Close() // 关闭底层连接
-}
-
-// WriteMessage 向客户端写入一条消息
-func (c *Conn) WriteMessage(msgType int, data []byte) error {
-	c.idleMu.Lock()
-	defer c.idleMu.Unlock()
-	// 发送消息
-	err := c.Conn.WriteMessage(msgType, data)
-	// 更新“最后活跃时间”为当前时间
-	c.idle = time.Now()
+	var err error
+	c.closeOnce.Do(func() {
+		close(c.done)
+		if c.Conn != nil {
+			err = c.Conn.Close()
+		}
+	})
 	return err
 }
 
-// keepAlive 负责监控连接是否超时空闲
-// 如果超过 maxConnectionIdle 没有活动，就关闭连接
+// WriteMessage serializes writes and updates the last-activity timestamp
+// only after a successful write.
+func (c *Conn) WriteMessage(msgType int, data []byte) error {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+
+	if c.s != nil && c.s.opt.writeTimeout > 0 {
+		_ = c.Conn.SetWriteDeadline(time.Now().Add(c.s.opt.writeTimeout))
+		defer c.Conn.SetWriteDeadline(time.Time{})
+	}
+	if err := c.Conn.WriteMessage(msgType, data); err != nil {
+		return err
+	}
+	c.touch()
+	return nil
+}
+
+// keepAlive closes connections that have been idle for too long. It always
+// has a valid lastActive value and never treats an empty timestamp as
+// "just read", so silent connections are actually recycled.
 func (c *Conn) keepAlive() {
-	// 启动一个定时器，初始间隔为最大空闲时间
-	fmt.Println("keepAlive", c.maxConnectionIdle)
+	if c.maxConnectionIdle <= 0 {
+		return
+	}
 	idleTimer := time.NewTimer(c.maxConnectionIdle)
 	defer idleTimer.Stop()
 	for {
 		select {
 		case <-idleTimer.C:
-			fmt.Println("idleTimer进入")
-			// 定时器触发，检查是否空闲太久
-			c.idleMu.Lock()
-			idle := c.idle
-			fmt.Println("idle", idle)
-			// 如果 idle 是零值，说明正在读取消息，不算空闲
-			fmt.Println("idle.IsZero()", idle.IsZero())
-			if idle.IsZero() {
-				c.idleMu.Unlock()
-				// 重新设定定时器，继续等待
-				idleTimer.Reset(c.maxConnectionIdle)
-				continue
-			}
-			// 计算剩余的可用时间
-			val := c.maxConnectionIdle - time.Since(idle)
-			fmt.Println("val", val)
-			if val <= 0 {
-				// 说明空闲超时，关闭连接
+			idleFor := time.Since(time.Unix(0, c.lastActive.Load()))
+			if idleFor >= c.maxConnectionIdle {
 				c.s.Close(c)
-				c.idleMu.Unlock()
 				return
 			}
-			// 重新设定定时器，等待剩余时间
-			idleTimer.Reset(val)
-			c.idleMu.Unlock()
+			idleTimer.Reset(c.maxConnectionIdle - idleFor)
 		case <-c.done:
 			return
 		}
 	}
 }
-
-// 最开始的时候idle = 0 就是当前时间，然后第一次定时在10s中触发，然后客户端在第8秒的时候执行了
-// 写入操作idle = 8 ,然后定时器到了，计算剩余时间为2s,等待2s后也就是12s的时候，再次触发，然后
-// 如果客户端在这2s内没有发送消息，那么就是10 - (12 - 8) = 6 , 然后就是18s的时候，再次触发，
-// 然后计算10 - (18 - 8) = 0s, 就是超时了，关闭连接。

@@ -5,11 +5,12 @@ package immodels
 
 import (
 	"context"
-	"time"
 	"github.com/zeromicro/go-zero/core/stores/mon"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+	"time"
 )
 
 type conversationModel interface {
@@ -56,8 +57,25 @@ func (m *defaultConversationModel) FindOne(ctx context.Context, id string) (*Con
 
 func (m *defaultConversationModel) Update(ctx context.Context, data *Conversation) (*mongo.UpdateResult, error) {
 	data.UpdateAt = time.Now()
-
-	res, err := m.conn.UpdateOne(ctx, bson.M{"_id": data.ID}, bson.M{"$set": data})
+	filter := bson.M{}
+	if !data.ID.IsZero() {
+		filter["_id"] = data.ID
+	} else if data.ConversationId != "" {
+		filter["conversationId"] = data.ConversationId
+	} else {
+		return nil, ErrInvalidObjectId
+	}
+	res, err := m.conn.UpdateOne(ctx, filter, bson.M{
+		"$set": bson.M{
+			"conversationId": data.ConversationId,
+			"chatType":       data.ChatType,
+			"isShow":         data.IsShow,
+			"total":          data.Total,
+			"seq":            data.Seq,
+			"msg":            data.Msg,
+			"updateAt":       data.UpdateAt,
+		},
+	})
 	return res, err
 }
 
@@ -89,14 +107,35 @@ func (m *defaultConversationModel) ListByConversationIds(ctx context.Context, id
 	}
 }
 func (m *defaultConversationModel) UpdateMsg(ctx context.Context, chatLog *ChatLog) error {
+	now := time.Now()
+	// The counter and the latest-message pointer are separate atomic
+	// updates. The latest message is replaced only when the new sendTime is
+	// newer than or equal to the current one, so out-of-order consumers can
+	// never roll it back.
 	_, err := m.conn.UpdateOne(ctx,
 		bson.M{"conversationId": chatLog.ConversationId},
 		bson.M{
-			// 更新会话总消息数
-			"$inc": bson.M{"total": 1},
-			"$set": bson.M{"msg": chatLog},
+			"$inc":         bson.M{"total": 1},
+			"$setOnInsert": bson.M{"conversationId": chatLog.ConversationId, "chatType": chatLog.ChatType, "createAt": now},
+			"$set":         bson.M{"updateAt": now},
 		},
+		options.Update().SetUpsert(true),
+	)
+	if err != nil {
+		return err
+	}
+	_, err = m.conn.UpdateOne(ctx, latestMessageFilter(chatLog.ConversationId, chatLog.SendTime),
+		bson.M{"$set": bson.M{"msg": chatLog, "updateAt": now}},
 	)
 	return err
 }
 
+func latestMessageFilter(conversationId string, sendTime int64) bson.M {
+	return bson.M{
+		"conversationId": conversationId,
+		"$or": []bson.M{
+			{"msg": bson.M{"$exists": false}},
+			{"msg.sendTime": bson.M{"$lte": sendTime}},
+		},
+	}
+}

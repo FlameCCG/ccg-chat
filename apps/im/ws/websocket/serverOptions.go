@@ -1,25 +1,48 @@
 package websocket
 
-import "time"
+import (
+	"time"
+)
 
 type ServerOptions func(opt *serverOption)
 
 type serverOption struct {
 	Authentication
-	ack               AckType
-	ackTimeout        time.Duration
-	patten            string
-	maxConnectionIdle time.Duration
-	concurrency       int
+	ack                   AckType
+	ackTimeout            time.Duration
+	patten                string
+	maxConnectionIdle     time.Duration
+	concurrency           int
+	readLimit             int64
+	readTimeout           time.Duration
+	writeTimeout          time.Duration
+	maxPendingMessages    int
+	messageQueueSize      int
+	httpReadHeaderTimeout time.Duration
+	httpReadTimeout       time.Duration
+	httpWriteTimeout      time.Duration
+	httpIdleTimeout       time.Duration
+	onConnect             func(uid string)
+	onDisconnect          func(uid string)
+	onActivity            func(uid string)
 }
 
 func newServerOption(opts ...ServerOptions) *serverOption {
 	opt := &serverOption{
-		Authentication:    new(authentication),
-		maxConnectionIdle: defaultMaxConnectionIdle,
-		patten:            "/ws",
-		ackTimeout:        defaultAckTimeout,
-		concurrency:       defaultConcurrency,
+		Authentication:        new(authentication),
+		maxConnectionIdle:     defaultMaxConnectionIdle,
+		patten:                "/ws",
+		ackTimeout:            defaultAckTimeout,
+		concurrency:           defaultConcurrency,
+		readLimit:             defaultReadLimit,
+		readTimeout:           defaultReadTimeout,
+		writeTimeout:          defaultWriteTimeout,
+		maxPendingMessages:    defaultMaxPendingMessages,
+		messageQueueSize:      defaultMessageQueueSize,
+		httpReadHeaderTimeout: defaultHTTPReadHeaderTimeout,
+		httpReadTimeout:       defaultHTTPReadTimeout,
+		httpWriteTimeout:      defaultHTTPWriteTimeout,
+		httpIdleTimeout:       defaultHTTPIdleTimeout,
 	}
 	for _, o := range opts {
 		o(opt)
@@ -43,12 +66,82 @@ func WithServerMaxConnectionIdle(maxConnectionIdle time.Duration) ServerOptions 
 
 func WithServerPatten(patten string) ServerOptions {
 	return func(opt *serverOption) {
-		opt.patten = patten
+		if patten != "" {
+			opt.patten = patten
+		}
 	}
 }
 
 func WithServerAck(ack AckType) ServerOptions {
 	return func(opt *serverOption) {
 		opt.ack = ack
+	}
+}
+
+// WithServerReadLimit sets gorilla's frame read limit.
+func WithServerReadLimit(limit int64) ServerOptions {
+	return func(opt *serverOption) {
+		if limit > 0 {
+			opt.readLimit = limit
+		}
+	}
+}
+
+// WithServerReadWriteTimeout sets per-frame read/write deadlines for
+// upgraded WebSocket connections.
+func WithServerReadWriteTimeout(readTimeout, writeTimeout time.Duration) ServerOptions {
+	return func(opt *serverOption) {
+		if readTimeout > 0 {
+			opt.readTimeout = readTimeout
+		}
+		if writeTimeout > 0 {
+			opt.writeTimeout = writeTimeout
+		}
+	}
+}
+
+// WithServerHTTPTimeouts sets the underlying net/http server timeouts.
+func WithServerHTTPTimeouts(readHeader, read, write, idle time.Duration) ServerOptions {
+	return func(opt *serverOption) {
+		if readHeader > 0 {
+			opt.httpReadHeaderTimeout = readHeader
+		}
+		if read > 0 {
+			opt.httpReadTimeout = read
+		}
+		if write > 0 {
+			opt.httpWriteTimeout = write
+		}
+		if idle > 0 {
+			opt.httpIdleTimeout = idle
+		}
+	}
+}
+
+// WithServerMaxPendingMessages bounds the ACK queue.
+func WithServerMaxPendingMessages(n int) ServerOptions {
+	return func(opt *serverOption) {
+		if n > 0 {
+			opt.maxPendingMessages = n
+		}
+	}
+}
+
+// WithServerMessageQueueSize bounds the per-connection business queue.
+func WithServerMessageQueueSize(n int) ServerOptions {
+	return func(opt *serverOption) {
+		if n > 0 {
+			opt.messageQueueSize = n
+		}
+	}
+}
+
+// WithServerLifecycle installs online-status hooks. They are called
+// outside the connection map lock.
+func WithServerLifecycle(onConnect, onDisconnect, onActivity func(uid string)) ServerOptions {
+	return func(opt *serverOption) {
+		opt.onConnect = onConnect
+		opt.onDisconnect = onDisconnect
+		opt.onActivity = onActivity
 	}
 }
