@@ -38,5 +38,4 @@ func (l *GroupPutinListLogic) GroupPutinList(in *social.GroupPutinListReq) (*soc
 	return &social.GroupPutinListResp{
 		List: respList,
 	}, nil
-	return &social.GroupPutinListResp{}, nil
 }

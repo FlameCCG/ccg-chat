@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.28.1
 // 	protoc        v6.31.1
-// source: apps/social/rpc/social.proto
+// source: social.proto
 
 package social
 
@@ -37,7 +37,7 @@ type Friends struct {
 func (x *Friends) Reset() {
 	*x = Friends{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[0]
+		mi := &file_social_proto_msgTypes[0]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -50,7 +50,7 @@ func (x *Friends) String() string {
 func (*Friends) ProtoMessage() {}
 
 func (x *Friends) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[0]
+	mi := &file_social_proto_msgTypes[0]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -63,7 +63,7 @@ func (x *Friends) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Friends.ProtoReflect.Descriptor instead.
 func (*Friends) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{0}
+	return file_social_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Friends) GetId() int32 {
@@ -124,7 +124,7 @@ type FriendRequests struct {
 func (x *FriendRequests) Reset() {
 	*x = FriendRequests{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[1]
+		mi := &file_social_proto_msgTypes[1]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -137,7 +137,7 @@ func (x *FriendRequests) String() string {
 func (*FriendRequests) ProtoMessage() {}
 
 func (x *FriendRequests) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[1]
+	mi := &file_social_proto_msgTypes[1]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -150,7 +150,7 @@ func (x *FriendRequests) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendRequests.ProtoReflect.Descriptor instead.
 func (*FriendRequests) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{1}
+	return file_social_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *FriendRequests) GetId() int32 {
@@ -200,21 +200,21 @@ type Groups struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Id              string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name            string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Icon            string `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`
-	Status          int32  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
-	CreatorUid      string `protobuf:"bytes,5,opt,name=creator_uid,json=creatorUid,proto3" json:"creator_uid,omitempty"`
-	GroupType       int32  `protobuf:"varint,6,opt,name=groupType,proto3" json:"groupType,omitempty"`
-	IsVerify        bool   `protobuf:"varint,7,opt,name=isVerify,proto3" json:"isVerify,omitempty"`
-	Notification    string `protobuf:"bytes,8,opt,name=notification,proto3" json:"notification,omitempty"` // 公告通知
+	Id              string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                   // 群id
+	Name            string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                               // 群名称
+	Icon            string `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`                               // 群头像
+	Status          int32  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`                          // 群状态
+	CreatorUid      string `protobuf:"bytes,5,opt,name=creator_uid,json=creatorUid,proto3" json:"creator_uid,omitempty"` // 创建人uid
+	GroupType       int32  `protobuf:"varint,6,opt,name=groupType,proto3" json:"groupType,omitempty"`                    // 群类型
+	IsVerify        bool   `protobuf:"varint,7,opt,name=isVerify,proto3" json:"isVerify,omitempty"`                      // 是否认证
+	Notification    string `protobuf:"bytes,8,opt,name=notification,proto3" json:"notification,omitempty"`               // 公告通知
 	NotificationUid string `protobuf:"bytes,9,opt,name=notificationUid,proto3" json:"notificationUid,omitempty"`
 }
 
 func (x *Groups) Reset() {
 	*x = Groups{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[2]
+		mi := &file_social_proto_msgTypes[2]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -227,7 +227,7 @@ func (x *Groups) String() string {
 func (*Groups) ProtoMessage() {}
 
 func (x *Groups) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[2]
+	mi := &file_social_proto_msgTypes[2]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -240,7 +240,7 @@ func (x *Groups) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Groups.ProtoReflect.Descriptor instead.
 func (*Groups) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{2}
+	return file_social_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Groups) GetId() string {
@@ -324,7 +324,7 @@ type GroupMembers struct {
 func (x *GroupMembers) Reset() {
 	*x = GroupMembers{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[3]
+		mi := &file_social_proto_msgTypes[3]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -337,7 +337,7 @@ func (x *GroupMembers) String() string {
 func (*GroupMembers) ProtoMessage() {}
 
 func (x *GroupMembers) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[3]
+	mi := &file_social_proto_msgTypes[3]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -350,7 +350,7 @@ func (x *GroupMembers) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupMembers.ProtoReflect.Descriptor instead.
 func (*GroupMembers) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{3}
+	return file_social_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GroupMembers) GetId() int32 {
@@ -428,7 +428,7 @@ type GroupRequests struct {
 func (x *GroupRequests) Reset() {
 	*x = GroupRequests{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[4]
+		mi := &file_social_proto_msgTypes[4]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -441,7 +441,7 @@ func (x *GroupRequests) String() string {
 func (*GroupRequests) ProtoMessage() {}
 
 func (x *GroupRequests) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[4]
+	mi := &file_social_proto_msgTypes[4]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -454,7 +454,7 @@ func (x *GroupRequests) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupRequests.ProtoReflect.Descriptor instead.
 func (*GroupRequests) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{4}
+	return file_social_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GroupRequests) GetId() int32 {
@@ -534,7 +534,7 @@ type FriendPutInReq struct {
 func (x *FriendPutInReq) Reset() {
 	*x = FriendPutInReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[5]
+		mi := &file_social_proto_msgTypes[5]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -547,7 +547,7 @@ func (x *FriendPutInReq) String() string {
 func (*FriendPutInReq) ProtoMessage() {}
 
 func (x *FriendPutInReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[5]
+	mi := &file_social_proto_msgTypes[5]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +560,7 @@ func (x *FriendPutInReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendPutInReq.ProtoReflect.Descriptor instead.
 func (*FriendPutInReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{5}
+	return file_social_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *FriendPutInReq) GetUserId() string {
@@ -600,7 +600,7 @@ type FriendPutInResp struct {
 func (x *FriendPutInResp) Reset() {
 	*x = FriendPutInResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[6]
+		mi := &file_social_proto_msgTypes[6]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -613,7 +613,7 @@ func (x *FriendPutInResp) String() string {
 func (*FriendPutInResp) ProtoMessage() {}
 
 func (x *FriendPutInResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[6]
+	mi := &file_social_proto_msgTypes[6]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +626,7 @@ func (x *FriendPutInResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendPutInResp.ProtoReflect.Descriptor instead.
 func (*FriendPutInResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{6}
+	return file_social_proto_rawDescGZIP(), []int{6}
 }
 
 type FriendPutInHandleReq struct {
@@ -642,7 +642,7 @@ type FriendPutInHandleReq struct {
 func (x *FriendPutInHandleReq) Reset() {
 	*x = FriendPutInHandleReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[7]
+		mi := &file_social_proto_msgTypes[7]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -655,7 +655,7 @@ func (x *FriendPutInHandleReq) String() string {
 func (*FriendPutInHandleReq) ProtoMessage() {}
 
 func (x *FriendPutInHandleReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[7]
+	mi := &file_social_proto_msgTypes[7]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +668,7 @@ func (x *FriendPutInHandleReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendPutInHandleReq.ProtoReflect.Descriptor instead.
 func (*FriendPutInHandleReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{7}
+	return file_social_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *FriendPutInHandleReq) GetFriendReqId() int32 {
@@ -701,7 +701,7 @@ type FriendPutInHandleResp struct {
 func (x *FriendPutInHandleResp) Reset() {
 	*x = FriendPutInHandleResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[8]
+		mi := &file_social_proto_msgTypes[8]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -714,7 +714,7 @@ func (x *FriendPutInHandleResp) String() string {
 func (*FriendPutInHandleResp) ProtoMessage() {}
 
 func (x *FriendPutInHandleResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[8]
+	mi := &file_social_proto_msgTypes[8]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -727,7 +727,7 @@ func (x *FriendPutInHandleResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendPutInHandleResp.ProtoReflect.Descriptor instead.
 func (*FriendPutInHandleResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{8}
+	return file_social_proto_rawDescGZIP(), []int{8}
 }
 
 type FriendPutInListReq struct {
@@ -741,7 +741,7 @@ type FriendPutInListReq struct {
 func (x *FriendPutInListReq) Reset() {
 	*x = FriendPutInListReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[9]
+		mi := &file_social_proto_msgTypes[9]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -754,7 +754,7 @@ func (x *FriendPutInListReq) String() string {
 func (*FriendPutInListReq) ProtoMessage() {}
 
 func (x *FriendPutInListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[9]
+	mi := &file_social_proto_msgTypes[9]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -767,7 +767,7 @@ func (x *FriendPutInListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendPutInListReq.ProtoReflect.Descriptor instead.
 func (*FriendPutInListReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{9}
+	return file_social_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *FriendPutInListReq) GetUserId() string {
@@ -788,7 +788,7 @@ type FriendPutInListResp struct {
 func (x *FriendPutInListResp) Reset() {
 	*x = FriendPutInListResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[10]
+		mi := &file_social_proto_msgTypes[10]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -801,7 +801,7 @@ func (x *FriendPutInListResp) String() string {
 func (*FriendPutInListResp) ProtoMessage() {}
 
 func (x *FriendPutInListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[10]
+	mi := &file_social_proto_msgTypes[10]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -814,7 +814,7 @@ func (x *FriendPutInListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendPutInListResp.ProtoReflect.Descriptor instead.
 func (*FriendPutInListResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{10}
+	return file_social_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *FriendPutInListResp) GetList() []*FriendRequests {
@@ -835,7 +835,7 @@ type FriendListReq struct {
 func (x *FriendListReq) Reset() {
 	*x = FriendListReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[11]
+		mi := &file_social_proto_msgTypes[11]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -848,7 +848,7 @@ func (x *FriendListReq) String() string {
 func (*FriendListReq) ProtoMessage() {}
 
 func (x *FriendListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[11]
+	mi := &file_social_proto_msgTypes[11]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -861,7 +861,7 @@ func (x *FriendListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendListReq.ProtoReflect.Descriptor instead.
 func (*FriendListReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{11}
+	return file_social_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *FriendListReq) GetUserId() string {
@@ -882,7 +882,7 @@ type FriendListResp struct {
 func (x *FriendListResp) Reset() {
 	*x = FriendListResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[12]
+		mi := &file_social_proto_msgTypes[12]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -895,7 +895,7 @@ func (x *FriendListResp) String() string {
 func (*FriendListResp) ProtoMessage() {}
 
 func (x *FriendListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[12]
+	mi := &file_social_proto_msgTypes[12]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -908,7 +908,7 @@ func (x *FriendListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FriendListResp.ProtoReflect.Descriptor instead.
 func (*FriendListResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{12}
+	return file_social_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FriendListResp) GetList() []*Friends {
@@ -933,7 +933,7 @@ type GroupCreateReq struct {
 func (x *GroupCreateReq) Reset() {
 	*x = GroupCreateReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[13]
+		mi := &file_social_proto_msgTypes[13]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -946,7 +946,7 @@ func (x *GroupCreateReq) String() string {
 func (*GroupCreateReq) ProtoMessage() {}
 
 func (x *GroupCreateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[13]
+	mi := &file_social_proto_msgTypes[13]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -959,7 +959,7 @@ func (x *GroupCreateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupCreateReq.ProtoReflect.Descriptor instead.
 func (*GroupCreateReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{13}
+	return file_social_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GroupCreateReq) GetName() string {
@@ -1001,7 +1001,7 @@ type GroupCreateResp struct {
 func (x *GroupCreateResp) Reset() {
 	*x = GroupCreateResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[14]
+		mi := &file_social_proto_msgTypes[14]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1014,7 +1014,7 @@ func (x *GroupCreateResp) String() string {
 func (*GroupCreateResp) ProtoMessage() {}
 
 func (x *GroupCreateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[14]
+	mi := &file_social_proto_msgTypes[14]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1027,7 +1027,7 @@ func (x *GroupCreateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupCreateResp.ProtoReflect.Descriptor instead.
 func (*GroupCreateResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{14}
+	return file_social_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GroupCreateResp) GetId() string {
@@ -1053,7 +1053,7 @@ type GroupPutinReq struct {
 func (x *GroupPutinReq) Reset() {
 	*x = GroupPutinReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[15]
+		mi := &file_social_proto_msgTypes[15]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1066,7 +1066,7 @@ func (x *GroupPutinReq) String() string {
 func (*GroupPutinReq) ProtoMessage() {}
 
 func (x *GroupPutinReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[15]
+	mi := &file_social_proto_msgTypes[15]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1079,7 +1079,7 @@ func (x *GroupPutinReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupPutinReq.ProtoReflect.Descriptor instead.
 func (*GroupPutinReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{15}
+	return file_social_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GroupPutinReq) GetGroupId() string {
@@ -1135,7 +1135,7 @@ type GroupPutinResp struct {
 func (x *GroupPutinResp) Reset() {
 	*x = GroupPutinResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[16]
+		mi := &file_social_proto_msgTypes[16]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1148,7 +1148,7 @@ func (x *GroupPutinResp) String() string {
 func (*GroupPutinResp) ProtoMessage() {}
 
 func (x *GroupPutinResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[16]
+	mi := &file_social_proto_msgTypes[16]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1161,7 +1161,7 @@ func (x *GroupPutinResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupPutinResp.ProtoReflect.Descriptor instead.
 func (*GroupPutinResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{16}
+	return file_social_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GroupPutinResp) GetGroupId() string {
@@ -1182,7 +1182,7 @@ type GroupPutinListReq struct {
 func (x *GroupPutinListReq) Reset() {
 	*x = GroupPutinListReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[17]
+		mi := &file_social_proto_msgTypes[17]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1195,7 +1195,7 @@ func (x *GroupPutinListReq) String() string {
 func (*GroupPutinListReq) ProtoMessage() {}
 
 func (x *GroupPutinListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[17]
+	mi := &file_social_proto_msgTypes[17]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1208,7 +1208,7 @@ func (x *GroupPutinListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupPutinListReq.ProtoReflect.Descriptor instead.
 func (*GroupPutinListReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{17}
+	return file_social_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GroupPutinListReq) GetGroupId() string {
@@ -1229,7 +1229,7 @@ type GroupPutinListResp struct {
 func (x *GroupPutinListResp) Reset() {
 	*x = GroupPutinListResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[18]
+		mi := &file_social_proto_msgTypes[18]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1242,7 +1242,7 @@ func (x *GroupPutinListResp) String() string {
 func (*GroupPutinListResp) ProtoMessage() {}
 
 func (x *GroupPutinListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[18]
+	mi := &file_social_proto_msgTypes[18]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1255,7 +1255,7 @@ func (x *GroupPutinListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupPutinListResp.ProtoReflect.Descriptor instead.
 func (*GroupPutinListResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{18}
+	return file_social_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GroupPutinListResp) GetList() []*GroupRequests {
@@ -1281,7 +1281,7 @@ type GroupPutInHandleReq struct {
 func (x *GroupPutInHandleReq) Reset() {
 	*x = GroupPutInHandleReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[19]
+		mi := &file_social_proto_msgTypes[19]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1294,7 +1294,7 @@ func (x *GroupPutInHandleReq) String() string {
 func (*GroupPutInHandleReq) ProtoMessage() {}
 
 func (x *GroupPutInHandleReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[19]
+	mi := &file_social_proto_msgTypes[19]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1307,7 @@ func (x *GroupPutInHandleReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupPutInHandleReq.ProtoReflect.Descriptor instead.
 func (*GroupPutInHandleReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{19}
+	return file_social_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GroupPutInHandleReq) GetGroupReqId() int32 {
@@ -1358,12 +1358,13 @@ type GroupPutInHandleResp struct {
 	unknownFields protoimpl.UnknownFields
 
 	GroupId string `protobuf:"bytes,1,opt,name=groupId,proto3" json:"groupId,omitempty"`
+	ReqId   string `protobuf:"bytes,2,opt,name=reqId,proto3" json:"reqId,omitempty"`
 }
 
 func (x *GroupPutInHandleResp) Reset() {
 	*x = GroupPutInHandleResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[20]
+		mi := &file_social_proto_msgTypes[20]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1376,7 +1377,7 @@ func (x *GroupPutInHandleResp) String() string {
 func (*GroupPutInHandleResp) ProtoMessage() {}
 
 func (x *GroupPutInHandleResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[20]
+	mi := &file_social_proto_msgTypes[20]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1389,12 +1390,19 @@ func (x *GroupPutInHandleResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupPutInHandleResp.ProtoReflect.Descriptor instead.
 func (*GroupPutInHandleResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{20}
+	return file_social_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GroupPutInHandleResp) GetGroupId() string {
 	if x != nil {
 		return x.GroupId
+	}
+	return ""
+}
+
+func (x *GroupPutInHandleResp) GetReqId() string {
+	if x != nil {
+		return x.ReqId
 	}
 	return ""
 }
@@ -1410,7 +1418,7 @@ type GroupListReq struct {
 func (x *GroupListReq) Reset() {
 	*x = GroupListReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[21]
+		mi := &file_social_proto_msgTypes[21]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1423,7 +1431,7 @@ func (x *GroupListReq) String() string {
 func (*GroupListReq) ProtoMessage() {}
 
 func (x *GroupListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[21]
+	mi := &file_social_proto_msgTypes[21]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1436,7 +1444,7 @@ func (x *GroupListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupListReq.ProtoReflect.Descriptor instead.
 func (*GroupListReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{21}
+	return file_social_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GroupListReq) GetUserId() string {
@@ -1457,7 +1465,7 @@ type GroupListResp struct {
 func (x *GroupListResp) Reset() {
 	*x = GroupListResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[22]
+		mi := &file_social_proto_msgTypes[22]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1470,7 +1478,7 @@ func (x *GroupListResp) String() string {
 func (*GroupListResp) ProtoMessage() {}
 
 func (x *GroupListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[22]
+	mi := &file_social_proto_msgTypes[22]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1483,7 +1491,7 @@ func (x *GroupListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupListResp.ProtoReflect.Descriptor instead.
 func (*GroupListResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{22}
+	return file_social_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GroupListResp) GetList() []*Groups {
@@ -1504,7 +1512,7 @@ type GroupUsersReq struct {
 func (x *GroupUsersReq) Reset() {
 	*x = GroupUsersReq{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[23]
+		mi := &file_social_proto_msgTypes[23]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1517,7 +1525,7 @@ func (x *GroupUsersReq) String() string {
 func (*GroupUsersReq) ProtoMessage() {}
 
 func (x *GroupUsersReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[23]
+	mi := &file_social_proto_msgTypes[23]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1530,7 +1538,7 @@ func (x *GroupUsersReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupUsersReq.ProtoReflect.Descriptor instead.
 func (*GroupUsersReq) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{23}
+	return file_social_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GroupUsersReq) GetGroupId() string {
@@ -1551,7 +1559,7 @@ type GroupUsersResp struct {
 func (x *GroupUsersResp) Reset() {
 	*x = GroupUsersResp{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_apps_social_rpc_social_proto_msgTypes[24]
+		mi := &file_social_proto_msgTypes[24]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -1564,7 +1572,7 @@ func (x *GroupUsersResp) String() string {
 func (*GroupUsersResp) ProtoMessage() {}
 
 func (x *GroupUsersResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_social_rpc_social_proto_msgTypes[24]
+	mi := &file_social_proto_msgTypes[24]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1577,7 +1585,7 @@ func (x *GroupUsersResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupUsersResp.ProtoReflect.Descriptor instead.
 func (*GroupUsersResp) Descriptor() ([]byte, []int) {
-	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{24}
+	return file_social_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GroupUsersResp) GetList() []*GroupMembers {
@@ -1587,11 +1595,10 @@ func (x *GroupUsersResp) GetList() []*GroupMembers {
 	return nil
 }
 
-var File_apps_social_rpc_social_proto protoreflect.FileDescriptor
+var File_social_proto protoreflect.FileDescriptor
 
-var file_apps_social_rpc_social_proto_rawDesc = []byte{
-	0x0a, 0x1c, 0x61, 0x70, 0x70, 0x73, 0x2f, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2f, 0x72, 0x70,
-	0x63, 0x2f, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x12, 0x06,
+var file_social_proto_rawDesc = []byte{
+	0x0a, 0x0c, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x12, 0x06,
 	0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x22, 0xa7, 0x01, 0x0a, 0x07, 0x46, 0x72, 0x69, 0x65, 0x6e,
 	0x64, 0x73, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x05, 0x52, 0x02,
 	0x69, 0x64, 0x12, 0x16, 0x0a, 0x06, 0x75, 0x73, 0x65, 0x72, 0x49, 0x64, 0x18, 0x02, 0x20, 0x01,
@@ -1735,83 +1742,84 @@ var file_apps_social_rpc_social_proto_rawDesc = []byte{
 	0x06, 0x20, 0x01, 0x28, 0x09, 0x52, 0x08, 0x75, 0x73, 0x65, 0x72, 0x6e, 0x61, 0x6d, 0x65, 0x12,
 	0x24, 0x0a, 0x0d, 0x75, 0x73, 0x65, 0x72, 0x41, 0x76, 0x61, 0x74, 0x61, 0x72, 0x55, 0x72, 0x6c,
 	0x18, 0x07, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0d, 0x75, 0x73, 0x65, 0x72, 0x41, 0x76, 0x61, 0x74,
-	0x61, 0x72, 0x55, 0x72, 0x6c, 0x22, 0x30, 0x0a, 0x14, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75,
+	0x61, 0x72, 0x55, 0x72, 0x6c, 0x22, 0x46, 0x0a, 0x14, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75,
 	0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x18, 0x0a,
 	0x07, 0x67, 0x72, 0x6f, 0x75, 0x70, 0x49, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x07,
-	0x67, 0x72, 0x6f, 0x75, 0x70, 0x49, 0x64, 0x22, 0x26, 0x0a, 0x0c, 0x47, 0x72, 0x6f, 0x75, 0x70,
-	0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x12, 0x16, 0x0a, 0x06, 0x75, 0x73, 0x65, 0x72, 0x49,
-	0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x06, 0x75, 0x73, 0x65, 0x72, 0x49, 0x64, 0x22,
-	0x33, 0x0a, 0x0d, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70,
-	0x12, 0x22, 0x0a, 0x04, 0x6c, 0x69, 0x73, 0x74, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x0e,
-	0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x73, 0x52, 0x04,
-	0x6c, 0x69, 0x73, 0x74, 0x22, 0x29, 0x0a, 0x0d, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55, 0x73, 0x65,
-	0x72, 0x73, 0x52, 0x65, 0x71, 0x12, 0x18, 0x0a, 0x07, 0x67, 0x72, 0x6f, 0x75, 0x70, 0x49, 0x64,
-	0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x07, 0x67, 0x72, 0x6f, 0x75, 0x70, 0x49, 0x64, 0x22,
-	0x3a, 0x0a, 0x0e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55, 0x73, 0x65, 0x72, 0x73, 0x52, 0x65, 0x73,
-	0x70, 0x12, 0x28, 0x0a, 0x04, 0x4c, 0x69, 0x73, 0x74, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b, 0x32,
-	0x14, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4d, 0x65,
-	0x6d, 0x62, 0x65, 0x72, 0x73, 0x52, 0x04, 0x4c, 0x69, 0x73, 0x74, 0x32, 0xaf, 0x05, 0x0a, 0x06,
-	0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x12, 0x3e, 0x0a, 0x0b, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64,
-	0x50, 0x75, 0x74, 0x49, 0x6e, 0x12, 0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46,
-	0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x52, 0x65, 0x71, 0x1a, 0x17, 0x2e,
+	0x67, 0x72, 0x6f, 0x75, 0x70, 0x49, 0x64, 0x12, 0x14, 0x0a, 0x05, 0x72, 0x65, 0x71, 0x49, 0x64,
+	0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x05, 0x72, 0x65, 0x71, 0x49, 0x64, 0x22, 0x26, 0x0a,
+	0x0c, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x12, 0x16, 0x0a,
+	0x06, 0x75, 0x73, 0x65, 0x72, 0x49, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x06, 0x75,
+	0x73, 0x65, 0x72, 0x49, 0x64, 0x22, 0x33, 0x0a, 0x0d, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69,
+	0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x12, 0x22, 0x0a, 0x04, 0x6c, 0x69, 0x73, 0x74, 0x18, 0x01,
+	0x20, 0x03, 0x28, 0x0b, 0x32, 0x0e, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72,
+	0x6f, 0x75, 0x70, 0x73, 0x52, 0x04, 0x6c, 0x69, 0x73, 0x74, 0x22, 0x29, 0x0a, 0x0d, 0x47, 0x72,
+	0x6f, 0x75, 0x70, 0x55, 0x73, 0x65, 0x72, 0x73, 0x52, 0x65, 0x71, 0x12, 0x18, 0x0a, 0x07, 0x67,
+	0x72, 0x6f, 0x75, 0x70, 0x49, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x07, 0x67, 0x72,
+	0x6f, 0x75, 0x70, 0x49, 0x64, 0x22, 0x3a, 0x0a, 0x0e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55, 0x73,
+	0x65, 0x72, 0x73, 0x52, 0x65, 0x73, 0x70, 0x12, 0x28, 0x0a, 0x04, 0x4c, 0x69, 0x73, 0x74, 0x18,
+	0x01, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x14, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47,
+	0x72, 0x6f, 0x75, 0x70, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x73, 0x52, 0x04, 0x4c, 0x69, 0x73,
+	0x74, 0x32, 0xaf, 0x05, 0x0a, 0x06, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x12, 0x3e, 0x0a, 0x0b,
+	0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x12, 0x16, 0x2e, 0x73, 0x6f,
+	0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e,
+	0x52, 0x65, 0x71, 0x1a, 0x17, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69,
+	0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x12, 0x50, 0x0a, 0x11,
+	0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c,
+	0x65, 0x12, 0x1c, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e,
+	0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x71, 0x1a,
+	0x1d, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50,
+	0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x4a,
+	0x0a, 0x0f, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x4c, 0x69, 0x73,
+	0x74, 0x12, 0x1a, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e,
+	0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a, 0x1b, 0x2e,
 	0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74,
-	0x49, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x12, 0x50, 0x0a, 0x11, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64,
-	0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x12, 0x1c, 0x2e, 0x73, 0x6f,
-	0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e,
-	0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x71, 0x1a, 0x1d, 0x2e, 0x73, 0x6f, 0x63, 0x69,
-	0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61,
-	0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x4a, 0x0a, 0x0f, 0x46, 0x72, 0x69, 0x65,
-	0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x12, 0x1a, 0x2e, 0x73, 0x6f,
-	0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e,
-	0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a, 0x1b, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c,
-	0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x4c, 0x69, 0x73, 0x74,
-	0x52, 0x65, 0x73, 0x70, 0x12, 0x3b, 0x0a, 0x0a, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x4c, 0x69,
-	0x73, 0x74, 0x12, 0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65,
-	0x6e, 0x64, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a, 0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69,
-	0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x73,
-	0x70, 0x12, 0x3e, 0x0a, 0x0b, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65,
-	0x12, 0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x43,
-	0x72, 0x65, 0x61, 0x74, 0x65, 0x52, 0x65, 0x71, 0x1a, 0x17, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61,
-	0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x52, 0x65, 0x73,
-	0x70, 0x12, 0x3b, 0x0a, 0x0a, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e, 0x12,
-	0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75,
-	0x74, 0x69, 0x6e, 0x52, 0x65, 0x71, 0x1a, 0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e,
-	0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x12, 0x47,
-	0x0a, 0x0e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e, 0x4c, 0x69, 0x73, 0x74,
-	0x12, 0x19, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50,
-	0x75, 0x74, 0x69, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a, 0x1a, 0x2e, 0x73, 0x6f,
-	0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e, 0x4c,
-	0x69, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x12, 0x4d, 0x0a, 0x10, 0x47, 0x72, 0x6f, 0x75, 0x70,
-	0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x12, 0x1b, 0x2e, 0x73, 0x6f,
-	0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x48,
-	0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x71, 0x1a, 0x1c, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61,
-	0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64,
-	0x6c, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x38, 0x0a, 0x09, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c,
-	0x69, 0x73, 0x74, 0x12, 0x14, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f,
-	0x75, 0x70, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a, 0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69,
-	0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70,
-	0x12, 0x3b, 0x0a, 0x0a, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55, 0x73, 0x65, 0x72, 0x73, 0x12, 0x15,
-	0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55, 0x73, 0x65,
-	0x72, 0x73, 0x52, 0x65, 0x71, 0x1a, 0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47,
-	0x72, 0x6f, 0x75, 0x70, 0x55, 0x73, 0x65, 0x72, 0x73, 0x52, 0x65, 0x73, 0x70, 0x42, 0x0a, 0x5a,
-	0x08, 0x2e, 0x2f, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f,
-	0x33,
+	0x49, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x12, 0x3b, 0x0a, 0x0a, 0x46, 0x72,
+	0x69, 0x65, 0x6e, 0x64, 0x4c, 0x69, 0x73, 0x74, 0x12, 0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61,
+	0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a,
+	0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x46, 0x72, 0x69, 0x65, 0x6e, 0x64, 0x4c,
+	0x69, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x12, 0x3e, 0x0a, 0x0b, 0x47, 0x72, 0x6f, 0x75, 0x70,
+	0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x12, 0x16, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e,
+	0x47, 0x72, 0x6f, 0x75, 0x70, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x52, 0x65, 0x71, 0x1a, 0x17,
+	0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x43, 0x72, 0x65,
+	0x61, 0x74, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x3b, 0x0a, 0x0a, 0x47, 0x72, 0x6f, 0x75, 0x70,
+	0x50, 0x75, 0x74, 0x69, 0x6e, 0x12, 0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47,
+	0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e, 0x52, 0x65, 0x71, 0x1a, 0x16, 0x2e, 0x73,
+	0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e,
+	0x52, 0x65, 0x73, 0x70, 0x12, 0x47, 0x0a, 0x0e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74,
+	0x69, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x12, 0x19, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e,
+	0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x69, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65,
+	0x71, 0x1a, 0x1a, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70,
+	0x50, 0x75, 0x74, 0x69, 0x6e, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x12, 0x4d, 0x0a,
+	0x10, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c,
+	0x65, 0x12, 0x1b, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70,
+	0x50, 0x75, 0x74, 0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x71, 0x1a, 0x1c,
+	0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x50, 0x75, 0x74,
+	0x49, 0x6e, 0x48, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x52, 0x65, 0x73, 0x70, 0x12, 0x38, 0x0a, 0x09,
+	0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69, 0x73, 0x74, 0x12, 0x14, 0x2e, 0x73, 0x6f, 0x63, 0x69,
+	0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65, 0x71, 0x1a,
+	0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x4c, 0x69,
+	0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x12, 0x3b, 0x0a, 0x0a, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55,
+	0x73, 0x65, 0x72, 0x73, 0x12, 0x15, 0x2e, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72,
+	0x6f, 0x75, 0x70, 0x55, 0x73, 0x65, 0x72, 0x73, 0x52, 0x65, 0x71, 0x1a, 0x16, 0x2e, 0x73, 0x6f,
+	0x63, 0x69, 0x61, 0x6c, 0x2e, 0x47, 0x72, 0x6f, 0x75, 0x70, 0x55, 0x73, 0x65, 0x72, 0x73, 0x52,
+	0x65, 0x73, 0x70, 0x42, 0x0a, 0x5a, 0x08, 0x2e, 0x2f, 0x73, 0x6f, 0x63, 0x69, 0x61, 0x6c, 0x62,
+	0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
-	file_apps_social_rpc_social_proto_rawDescOnce sync.Once
-	file_apps_social_rpc_social_proto_rawDescData = file_apps_social_rpc_social_proto_rawDesc
+	file_social_proto_rawDescOnce sync.Once
+	file_social_proto_rawDescData = file_social_proto_rawDesc
 )
 
-func file_apps_social_rpc_social_proto_rawDescGZIP() []byte {
-	file_apps_social_rpc_social_proto_rawDescOnce.Do(func() {
-		file_apps_social_rpc_social_proto_rawDescData = protoimpl.X.CompressGZIP(file_apps_social_rpc_social_proto_rawDescData)
+func file_social_proto_rawDescGZIP() []byte {
+	file_social_proto_rawDescOnce.Do(func() {
+		file_social_proto_rawDescData = protoimpl.X.CompressGZIP(file_social_proto_rawDescData)
 	})
-	return file_apps_social_rpc_social_proto_rawDescData
+	return file_social_proto_rawDescData
 }
 
-var file_apps_social_rpc_social_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
-var file_apps_social_rpc_social_proto_goTypes = []interface{}{
+var file_social_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_social_proto_goTypes = []interface{}{
 	(*Friends)(nil),               // 0: social.Friends
 	(*FriendRequests)(nil),        // 1: social.FriendRequests
 	(*Groups)(nil),                // 2: social.Groups
@@ -1838,7 +1846,7 @@ var file_apps_social_rpc_social_proto_goTypes = []interface{}{
 	(*GroupUsersReq)(nil),         // 23: social.GroupUsersReq
 	(*GroupUsersResp)(nil),        // 24: social.GroupUsersResp
 }
-var file_apps_social_rpc_social_proto_depIdxs = []int32{
+var file_social_proto_depIdxs = []int32{
 	1,  // 0: social.FriendPutInListResp.list:type_name -> social.FriendRequests
 	0,  // 1: social.FriendListResp.list:type_name -> social.Friends
 	4,  // 2: social.GroupPutinListResp.list:type_name -> social.GroupRequests
@@ -1871,13 +1879,13 @@ var file_apps_social_rpc_social_proto_depIdxs = []int32{
 	0,  // [0:5] is the sub-list for field type_name
 }
 
-func init() { file_apps_social_rpc_social_proto_init() }
-func file_apps_social_rpc_social_proto_init() {
-	if File_apps_social_rpc_social_proto != nil {
+func init() { file_social_proto_init() }
+func file_social_proto_init() {
+	if File_social_proto != nil {
 		return
 	}
 	if !protoimpl.UnsafeEnabled {
-		file_apps_social_rpc_social_proto_msgTypes[0].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[0].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*Friends); i {
 			case 0:
 				return &v.state
@@ -1889,7 +1897,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[1].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[1].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendRequests); i {
 			case 0:
 				return &v.state
@@ -1901,7 +1909,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[2].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[2].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*Groups); i {
 			case 0:
 				return &v.state
@@ -1913,7 +1921,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupMembers); i {
 			case 0:
 				return &v.state
@@ -1925,7 +1933,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[4].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[4].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupRequests); i {
 			case 0:
 				return &v.state
@@ -1937,7 +1945,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[5].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[5].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendPutInReq); i {
 			case 0:
 				return &v.state
@@ -1949,7 +1957,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[6].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[6].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendPutInResp); i {
 			case 0:
 				return &v.state
@@ -1961,7 +1969,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[7].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[7].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendPutInHandleReq); i {
 			case 0:
 				return &v.state
@@ -1973,7 +1981,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[8].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[8].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendPutInHandleResp); i {
 			case 0:
 				return &v.state
@@ -1985,7 +1993,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[9].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[9].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendPutInListReq); i {
 			case 0:
 				return &v.state
@@ -1997,7 +2005,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[10].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[10].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendPutInListResp); i {
 			case 0:
 				return &v.state
@@ -2009,7 +2017,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[11].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[11].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendListReq); i {
 			case 0:
 				return &v.state
@@ -2021,7 +2029,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[12].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[12].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*FriendListResp); i {
 			case 0:
 				return &v.state
@@ -2033,7 +2041,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[13].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[13].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupCreateReq); i {
 			case 0:
 				return &v.state
@@ -2045,7 +2053,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[14].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[14].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupCreateResp); i {
 			case 0:
 				return &v.state
@@ -2057,7 +2065,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[15].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[15].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupPutinReq); i {
 			case 0:
 				return &v.state
@@ -2069,7 +2077,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[16].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[16].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupPutinResp); i {
 			case 0:
 				return &v.state
@@ -2081,7 +2089,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[17].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[17].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupPutinListReq); i {
 			case 0:
 				return &v.state
@@ -2093,7 +2101,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[18].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[18].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupPutinListResp); i {
 			case 0:
 				return &v.state
@@ -2105,7 +2113,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[19].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[19].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupPutInHandleReq); i {
 			case 0:
 				return &v.state
@@ -2117,7 +2125,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[20].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[20].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupPutInHandleResp); i {
 			case 0:
 				return &v.state
@@ -2129,7 +2137,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[21].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[21].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupListReq); i {
 			case 0:
 				return &v.state
@@ -2141,7 +2149,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[22].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[22].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupListResp); i {
 			case 0:
 				return &v.state
@@ -2153,7 +2161,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[23].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[23].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupUsersReq); i {
 			case 0:
 				return &v.state
@@ -2165,7 +2173,7 @@ func file_apps_social_rpc_social_proto_init() {
 				return nil
 			}
 		}
-		file_apps_social_rpc_social_proto_msgTypes[24].Exporter = func(v interface{}, i int) interface{} {
+		file_social_proto_msgTypes[24].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*GroupUsersResp); i {
 			case 0:
 				return &v.state
@@ -2182,18 +2190,18 @@ func file_apps_social_rpc_social_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: file_apps_social_rpc_social_proto_rawDesc,
+			RawDescriptor: file_social_proto_rawDesc,
 			NumEnums:      0,
 			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_apps_social_rpc_social_proto_goTypes,
-		DependencyIndexes: file_apps_social_rpc_social_proto_depIdxs,
-		MessageInfos:      file_apps_social_rpc_social_proto_msgTypes,
+		GoTypes:           file_social_proto_goTypes,
+		DependencyIndexes: file_social_proto_depIdxs,
+		MessageInfos:      file_social_proto_msgTypes,
 	}.Build()
-	File_apps_social_rpc_social_proto = out.File
-	file_apps_social_rpc_social_proto_rawDesc = nil
-	file_apps_social_rpc_social_proto_goTypes = nil
-	file_apps_social_rpc_social_proto_depIdxs = nil
+	File_social_proto = out.File
+	file_social_proto_rawDesc = nil
+	file_social_proto_goTypes = nil
+	file_social_proto_depIdxs = nil
 }

@@ -16,4 +16,8 @@ type Config struct {
 		AccessSecret string
 		//AccessExpire int64
 	}
+	RateLimit struct {
+		Rate  int `json:",default=100"`
+		Burst int `json:",default=500"`
+	}
 }

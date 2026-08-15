@@ -28,11 +28,12 @@ type (
 	groupRequestsModel interface {
 		Trans(ctx context.Context, fn func(context.Context, sqlx.Session) error) error
 
-		Insert(ctx context.Context, data *GroupRequests) (sql.Result, error)
+		Insert(ctx context.Context, session sqlx.Session, data *GroupRequests) (sql.Result, error)
 		FindOne(ctx context.Context, id int64) (*GroupRequests, error)
 		FindByGroupIdAndReqId(ctx context.Context, groupId, reqId string) (*GroupRequests, error)
 		ListNoHandler(ctx context.Context, groupId string) ([]*GroupRequests, error)
 		Update(ctx context.Context, session sqlx.Session, data *GroupRequests) error
+		UpdateHandleResult(ctx context.Context, session sqlx.Session, id int64, expect, handleResult int64, handleUserId sql.NullString, handleTime sql.NullTime) (bool, error)
 		Delete(ctx context.Context, id int64) error
 	}
 
@@ -101,6 +102,8 @@ func (m *defaultGroupRequestsModel) FindByGroupIdAndReqId(ctx context.Context, g
 	switch err {
 	case nil:
 		return &resp, nil
+	case sqlc.ErrNotFound:
+		return nil, ErrNotFound
 	default:
 		return nil, err
 	}
@@ -120,10 +123,14 @@ func (m *defaultGroupRequestsModel) ListNoHandler(ctx context.Context, groupId s
 	}
 }
 
-func (m *defaultGroupRequestsModel) Insert(ctx context.Context, data *GroupRequests) (sql.Result, error) {
+func (m *defaultGroupRequestsModel) Insert(ctx context.Context, session sqlx.Session, data *GroupRequests) (sql.Result, error) {
 	groupRequestsIdKey := fmt.Sprintf("%s%v", cacheGroupRequestsIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, groupRequestsRowsExpectAutoSet)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?) on duplicate key update `req_msg` = values(`req_msg`), `req_time` = values(`req_time`), `join_source` = values(`join_source`), `inviter_user_id` = values(`inviter_user_id`), `handle_user_id` = values(`handle_user_id`), `handle_time` = values(`handle_time`), `handle_result` = values(`handle_result`)", m.table, groupRequestsRowsExpectAutoSet)
+		if session != nil {
+			return session.ExecCtx(ctx, query, data.ReqId, data.GroupId, data.ReqMsg, data.ReqTime, data.JoinSource,
+				data.InviterUserId, data.HandleUserId, data.HandleTime, data.HandleResult)
+		}
 		return conn.ExecCtx(ctx, query, data.ReqId, data.GroupId, data.ReqMsg, data.ReqTime, data.JoinSource,
 			data.InviterUserId, data.HandleUserId, data.HandleTime, data.HandleResult)
 	}, groupRequestsIdKey)

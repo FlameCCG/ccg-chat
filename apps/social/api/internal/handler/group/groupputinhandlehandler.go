@@ -1,19 +1,20 @@
 package group
 
 import (
+	"net/http"
+
 	"easy-chat/ccg-chat/apps/social/api/internal/logic/group"
 	"easy-chat/ccg-chat/apps/social/api/internal/svc"
 	"easy-chat/ccg-chat/apps/social/api/internal/types"
-	"fmt"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/rest/httpx"
-	"net/http"
 )
 
 func GroupPutInHandleHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req types.GroupPutInHandleReq
 		if err := httpx.Parse(r, &req); err != nil {
-			fmt.Println("err123123", err)
+			logx.Errorf("group put in handle parse request error: %v", err)
 			httpx.Error(w, err)
 			return
 		}

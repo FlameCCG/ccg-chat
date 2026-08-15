@@ -41,18 +41,14 @@ func (l *FriendsOnlineLogic) FriendsOnline(req *types.FriendsOnlineReq) (resp *t
 		uids = append(uids, friend.FriendUid)
 	}
 
-	onlines, err := l.svcCtx.Redis.Hgetall(constants.REDIS_ONLINE_USER)
+	// Only fetch the requested friend ids, never the whole online hash.
+	values, err := l.svcCtx.Redis.HmgetCtx(l.ctx, constants.REDIS_ONLINE_USER, uids...)
 	if err != nil {
 		return nil, err
 	}
 	resOnlineList := make(map[string]bool, len(uids))
-
-	for _, u := range uids {
-		if _, ok := onlines[u]; ok {
-			resOnlineList[u] = true
-			continue
-		}
-		resOnlineList[u] = false
+	for i, u := range uids {
+		resOnlineList[u] = i < len(values) && values[i] != ""
 	}
 	return &types.FriendsOnlineResp{OnlineList: resOnlineList}, nil
 }

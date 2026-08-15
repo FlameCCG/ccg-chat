@@ -31,8 +31,12 @@ func NewGroupCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Group
 	}
 }
 func (l *GroupCreateLogic) GroupCreate(in *social.GroupCreateReq) (*social.GroupCreateResp, error) {
+	groupId, err := wuid.GenUid(l.svcCtx.Config.Mysql.DataSource)
+	if err != nil {
+		return nil, errors.Wrapf(xerr.NewInternalErr(), "generate group id error: %v", err)
+	}
 	groups := &socialmodels.Groups{
-		Id:         wuid.GenUid(l.svcCtx.Config.Mysql.DataSource),
+		Id:         groupId,
 		Name:       in.Name,
 		Icon:       in.Icon,
 		CreatorUid: in.CreatorUid,
@@ -42,7 +46,7 @@ func (l *GroupCreateLogic) GroupCreate(in *social.GroupCreateReq) (*social.Group
 		UpdatedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}
 
-	err := l.svcCtx.GroupsModel.Trans(l.ctx, func(ctx context.Context, session sqlx.Session) error {
+	err = l.svcCtx.GroupsModel.Trans(l.ctx, func(ctx context.Context, session sqlx.Session) error {
 		_, err := l.svcCtx.GroupsModel.Insert(l.ctx, session, groups)
 		if err != nil {
 			return errors.Wrapf(xerr.NewDBErr(), "insert group err %v req %v", err, in)

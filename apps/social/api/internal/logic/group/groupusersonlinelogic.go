@@ -37,17 +37,13 @@ func (l *GroupUsersOnlineLogic) GroupUsersOnline(req *types.GroupUsersOnlineReq)
 	for _, groupUser := range groupUsers.List {
 		uids = append(uids, groupUser.UserId)
 	}
-	onlines, err := l.svcCtx.Redis.Hgetall(constants.REDIS_ONLINE_USER)
+	values, err := l.svcCtx.Redis.HmgetCtx(l.ctx, constants.REDIS_ONLINE_USER, uids...)
 	if err != nil {
 		return nil, err
 	}
 	resOnlineList := make(map[string]bool, len(uids))
-	for _, u := range uids {
-		if _, ok := onlines[u]; ok {
-			resOnlineList[u] = true
-			continue
-		}
-		resOnlineList[u] = false
+	for i, u := range uids {
+		resOnlineList[u] = i < len(values) && values[i] != ""
 	}
 	return &types.GroupUsersOnlineResp{OnlineList: resOnlineList}, nil
 }

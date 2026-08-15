@@ -3,7 +3,7 @@ package logic
 import (
 	"context"
 	"easy-chat/ccg-chat/pkg/xerr"
-	
+
 	"github.com/jinzhu/copier"
 	"github.com/pkg/errors"
 

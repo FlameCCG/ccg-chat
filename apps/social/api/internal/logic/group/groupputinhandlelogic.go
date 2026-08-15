@@ -37,12 +37,17 @@ func (l *GroupPutInHandleLogic) GroupPutInHandle(req *types.GroupPutInHandleReq)
 		HandleResult: req.HandleResult,
 	})
 	if err != nil || res.GroupId == "" {
-		return
+		return nil, err
 	}
-	_, err = l.svcCtx.Im.SetUpUserConversation(l.ctx, &imclient.SetUpUserConversationReq{
-		SendId:   uid,
-		RecvId:   res.GroupId,
-		ChatType: int32(constants.GroupChatType),
-	})
-	return
+	if constants.HandlerResult(req.HandleResult) == constants.PassHandlerResult && res.ReqId != "" {
+		_, err = l.svcCtx.Im.SetUpUserConversation(l.ctx, &imclient.SetUpUserConversationReq{
+			SendId:   res.ReqId,
+			RecvId:   res.GroupId,
+			ChatType: int32(constants.GroupChatType),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &types.GroupPutInHandleResp{}, nil
 }

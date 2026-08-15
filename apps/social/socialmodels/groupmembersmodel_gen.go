@@ -26,9 +26,9 @@ var (
 
 type (
 	groupMembersModel interface {
-		Insert(ctx context.Context,session sqlx.Session, data *GroupMembers) (sql.Result, error)
+		Insert(ctx context.Context, session sqlx.Session, data *GroupMembers) (sql.Result, error)
 		FindOne(ctx context.Context, id int64) (*GroupMembers, error)
-		FindByGroudIdAndUserId(ctx context.Context, userId, groupId string)  (*GroupMembers, error)
+		FindByGroudIdAndUserId(ctx context.Context, userId, groupId string) (*GroupMembers, error)
 		FindWithWhere(ctx context.Context, where string, args ...interface{}) (*GroupMembers, error)
 		ListByUserId(ctx context.Context, userId string) ([]*GroupMembers, error)
 		ListByGroupId(ctx context.Context, groupId string) ([]*GroupMembers, error)
@@ -42,14 +42,14 @@ type (
 	}
 
 	GroupMembers struct {
-		Id            int64          `db:"id"`
-		GroupId       string         `db:"group_id"`
-		UserId        string         `db:"user_id"`
-		RoleLevel     int           `db:"role_level"`
-		JoinTime      sql.NullTime   `db:"join_time"`
-		JoinSource    sql.NullInt64  `db:"join_source"`
-		InviterUid    sql.NullString `db:"inviter_uid"`
-		OperatorUid   string `db:"operator_uid"`
+		Id          int64          `db:"id"`
+		GroupId     string         `db:"group_id"`
+		UserId      string         `db:"user_id"`
+		RoleLevel   int            `db:"role_level"`
+		JoinTime    sql.NullTime   `db:"join_time"`
+		JoinSource  sql.NullInt64  `db:"join_source"`
+		InviterUid  sql.NullString `db:"inviter_uid"`
+		OperatorUid string         `db:"operator_uid"`
 	}
 )
 
@@ -88,7 +88,7 @@ func (m *defaultGroupMembersModel) FindOne(ctx context.Context, id int64) (*Grou
 
 func (m *defaultGroupMembersModel) FindWithWhere(ctx context.Context, where string, args ...interface{}) (*GroupMembers, error) {
 	var resp GroupMembers
-	query := fmt.Sprintf("select %s from %s where %s", groupsRows, m.table, where)
+	query := fmt.Sprintf("select %s from %s where %s", groupMembersRows, m.table, where)
 	err := m.QueryRowNoCacheCtx(ctx, &resp, query, args...)
 	switch err {
 	case nil:
@@ -100,7 +100,7 @@ func (m *defaultGroupMembersModel) FindWithWhere(ctx context.Context, where stri
 	}
 }
 
-func (m *defaultGroupMembersModel) FindByGroudIdAndUserId(ctx context.Context, userId, groupId string)  (*GroupMembers, error){
+func (m *defaultGroupMembersModel) FindByGroudIdAndUserId(ctx context.Context, userId, groupId string) (*GroupMembers, error) {
 	query := fmt.Sprintf("select %s from %s where `user_id` = ? and `group_id` = ?", groupMembersRows, m.table)
 
 	var resp GroupMembers
@@ -108,13 +108,14 @@ func (m *defaultGroupMembersModel) FindByGroudIdAndUserId(ctx context.Context, u
 	switch err {
 	case nil:
 		return &resp, nil
+	case sqlc.ErrNotFound:
+		return nil, ErrNotFound
 	default:
 		return nil, err
 	}
-
 }
 
-func (m *defaultGroupMembersModel) ListByUserId(ctx context.Context, userId string) ([]*GroupMembers, error){
+func (m *defaultGroupMembersModel) ListByUserId(ctx context.Context, userId string) ([]*GroupMembers, error) {
 	query := fmt.Sprintf("select %s from %s where `user_id` = ?", groupMembersRows, m.table)
 
 	var resp []*GroupMembers
@@ -128,7 +129,7 @@ func (m *defaultGroupMembersModel) ListByUserId(ctx context.Context, userId stri
 	}
 }
 
-func (m *defaultGroupMembersModel) ListByGroupId(ctx context.Context, groupId string) ([]*GroupMembers, error){
+func (m *defaultGroupMembersModel) ListByGroupId(ctx context.Context, groupId string) ([]*GroupMembers, error) {
 	query := fmt.Sprintf("select %s from %s where `group_id` = ?", groupMembersRows, m.table)
 
 	var resp []*GroupMembers
@@ -142,8 +143,7 @@ func (m *defaultGroupMembersModel) ListByGroupId(ctx context.Context, groupId st
 	}
 }
 
-
-func (m *defaultGroupMembersModel) Insert(ctx context.Context, session sqlx.Session,data *GroupMembers) (sql.Result, error) {
+func (m *defaultGroupMembersModel) Insert(ctx context.Context, session sqlx.Session, data *GroupMembers) (sql.Result, error) {
 	groupMembersIdKey := fmt.Sprintf("%s%v", cacheGroupMembersIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, groupMembersRowsExpectAutoSet)

@@ -8,13 +8,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"strings"
-	"time"
 	"github.com/zeromicro/go-zero/core/stores/builder"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"github.com/zeromicro/go-zero/core/stringx"
+	"strings"
+	"time"
 )
 
 var (
@@ -28,12 +28,13 @@ var (
 
 type (
 	friendRequestsModel interface {
-		Trans(ctx context.Context,fn func(context.Context, sqlx.Session) error) error
+		Trans(ctx context.Context, fn func(context.Context, sqlx.Session) error) error
 		Insert(ctx context.Context, data *FriendRequests) (sql.Result, error)
 		FindOne(ctx context.Context, id uint64) (*FriendRequests, error)
-		Update(ctx context.Context,session sqlx.Session, data *FriendRequests) error
+		Update(ctx context.Context, session sqlx.Session, data *FriendRequests) error
+		UpdateHandleResult(ctx context.Context, session sqlx.Session, id uint64, expect, handleResult int64, handleMsg sql.NullString, handledAt sql.NullTime) (bool, error)
 		Delete(ctx context.Context, id uint64) error
-		FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string)(*Friends, error)
+		FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string) (*FriendRequests, error)
 		ListNoHandler(ctx context.Context, userId string) ([]*FriendRequests, error)
 	}
 
@@ -60,7 +61,7 @@ func newFriendRequestsModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.
 		table:      "`friend_requests`",
 	}
 }
-func (m *defaultFriendRequestsModel) Trans(ctx context.Context,fn func(context.Context, sqlx.Session) error) error {
+func (m *defaultFriendRequestsModel) Trans(ctx context.Context, fn func(context.Context, sqlx.Session) error) error {
 	return m.TransactCtx(ctx, func(ctx context.Context, conn sqlx.Session) error {
 		return fn(ctx, conn)
 	})
@@ -102,9 +103,9 @@ func (m *defaultFriendRequestsModel) ListNoHandler(ctx context.Context, userId s
 		return nil, err
 	}
 }
-func (m *defaultFriendRequestsModel) FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string)(*Friends, error){
+func (m *defaultFriendRequestsModel) FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string) (*FriendRequests, error) {
 	query := fmt.Sprintf("select %s from %s where `req_uid` = ? and `user_id` = ?", friendRequestsRows, m.table)
-	var resp Friends
+	var resp FriendRequests
 	err := m.QueryRowNoCacheCtx(ctx, &resp, query, reqUid, userId)
 	switch err {
 	case nil:
@@ -116,17 +117,16 @@ func (m *defaultFriendRequestsModel) FindByReqUidAndUserId(ctx context.Context, 
 	}
 }
 
-
 func (m *defaultFriendRequestsModel) Insert(ctx context.Context, data *FriendRequests) (sql.Result, error) {
 	friendRequestsIdKey := fmt.Sprintf("%s%v", cacheFriendRequestsIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, friendRequestsRowsExpectAutoSet)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?) on duplicate key update `req_msg` = values(`req_msg`), `req_time` = values(`req_time`), `handle_result` = values(`handle_result`), `handle_msg` = values(`handle_msg`), `handled_at` = values(`handled_at`)", m.table, friendRequestsRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.UserId, data.ReqUid, data.ReqMsg, data.ReqTime, data.HandleResult, data.HandleMsg, data.HandledAt)
 	}, friendRequestsIdKey)
 	return ret, err
 }
 
-func (m *defaultFriendRequestsModel) Update(ctx context.Context,session sqlx.Session, data *FriendRequests) error {
+func (m *defaultFriendRequestsModel) Update(ctx context.Context, session sqlx.Session, data *FriendRequests) error {
 	friendRequestsIdKey := fmt.Sprintf("%s%v", cacheFriendRequestsIdPrefix, data.Id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, friendRequestsRowsWithPlaceHolder)
