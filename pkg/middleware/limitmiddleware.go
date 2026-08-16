@@ -11,6 +11,11 @@ import (
 	"github.com/zeromicro/go-zero/rest"
 )
 
+// maxLimiters 限制 "路由+身份" 维度的令牌桶数量。该 map 按 key 无限增长
+// 会随用户量缓慢泄漏内存（以及 Redis 中的 Lua 限流键）；到达上限后随机
+// 淘汰一个旧桶，被淘汰的桶在下次请求时会按需重建。
+const maxLimiters = 65536
+
 type LimitMiddleware struct {
 	redisCfg redis.RedisConf
 	store    *redis.Redis
@@ -64,6 +69,14 @@ func (l *LimitMiddleware) limiterFor(key string) *limit.TokenLimiter {
 	defer l.mu.Unlock()
 	if limiter, ok := l.limiters[key]; ok {
 		return limiter
+	}
+	// 容量已满：随机淘汰一个旧桶为新桶腾位置。Go 的 map 遍历顺序是
+	// 随机的，等价于简单的随机替换，保证内存有界。
+	if len(l.limiters) >= maxLimiters {
+		for oldKey := range l.limiters {
+			delete(l.limiters, oldKey)
+			break
+		}
 	}
 	limiter := limit.NewTokenLimiter(l.rate, l.burst, l.store, key)
 	l.limiters[key] = limiter
