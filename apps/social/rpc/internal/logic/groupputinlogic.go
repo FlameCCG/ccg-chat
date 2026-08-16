@@ -78,21 +78,22 @@ func (l *GroupPutinLogic) GroupPutin(in *social.GroupPutinReq) (*social.GroupPut
 	}
 
 	// 验证是否需要审批
-	autoPass := false
-	if !groupInfo.IsVerify {
-		autoPass = true
-	} else if constants.GroupJoinSource(in.JoinSource) != constants.PutInGroupJoinSource && in.InviterUid != "" {
+	joinSource := constants.GroupJoinSource(in.JoinSource)
+	inviterRole := constants.GroupRoleLevel(0)
+	if groupInfo.IsVerify && joinSource != constants.PutInGroupJoinSource && in.InviterUid != "" {
 		inviteGroupMember, err := l.svcCtx.GroupMembersModel.FindByGroudIdAndUserId(l.ctx, in.InviterUid, in.GroupId)
 		if err != nil && err != socialmodels.ErrNotFound {
 			return nil, errors.Wrapf(xerr.NewDBErr(), "find inviter member err %v", err)
 		}
-		if inviteGroupMember != nil && (constants.GroupRoleLevel(inviteGroupMember.RoleLevel) == constants.CreatorGroupRoleLevel ||
-			constants.GroupRoleLevel(inviteGroupMember.RoleLevel) == constants.ManagerGroupRoleLevel) {
-			autoPass = true
-			groupReq.HandleUserId = sql.NullString{
-				String: in.InviterUid,
-				Valid:  true,
-			}
+		if inviteGroupMember != nil {
+			inviterRole = constants.GroupRoleLevel(inviteGroupMember.RoleLevel)
+		}
+	}
+	autoPass, handleUserId := decideGroupPutinAutoPass(groupInfo.IsVerify, joinSource, in.InviterUid, inviterRole)
+	if handleUserId != "" {
+		groupReq.HandleUserId = sql.NullString{
+			String: handleUserId,
+			Valid:  true,
 		}
 	}
 
