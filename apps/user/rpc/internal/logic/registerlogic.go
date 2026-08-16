@@ -9,8 +9,8 @@ import (
 	"easy-chat/ccg-chat/pkg/wuid"
 	"easy-chat/ccg-chat/pkg/xerr"
 	"errors"
+	"github.com/go-sql-driver/mysql"
 	pkgErr "github.com/pkg/errors"
-	"strings"
 	"time"
 
 	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
@@ -18,6 +18,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
+
+// mysqlErrDuplicateEntry 是 MySQL 的唯一键冲突错误号（Error 1062）。
+const mysqlErrDuplicateEntry = 1062
 
 var (
 	ErrPhoneIsRegistered = xerr.NewConflictErr("手机号码已注册")
@@ -79,9 +82,10 @@ func (l *RegisterLogic) Register(in *user.RegisterReq) (*user.RegisterResp, erro
 
 	// 保存用户数据
 	_, err = l.svcCtx.UsersModel.Insert(l.ctx, userEntity)
-	// Error 1062 (23000): Duplicate entry '18872060269' for key 'uk_phone'
 	if err != nil {
-		if strings.Contains(err.Error(), "Error 1062 (23000): Duplicate entry") {
+		// 并发注册同一手机号时命中唯一键 uk_phone（Error 1062）
+		var mysqlErr *mysql.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == mysqlErrDuplicateEntry {
 			return nil, ErrPhoneIsRegistered
 		}
 		return nil, err
