@@ -21,7 +21,7 @@ type chatLogModel interface {
 	Delete(ctx context.Context, id string) (int64, error)
 	ListBySendTime(ctx context.Context, conversationId string, startSendTime, endSendTime, limit int64) ([]*ChatLog, error)
 	ListByMsgIds(ctx context.Context, Ids []string) ([]*ChatLog, error)
-	UpdateMakeRead(ctx context.Context, ids []primitive.ObjectID, readRecords []byte, readUser string) error
+	UpdateMakeRead(ctx context.Context, ids []primitive.ObjectID, readUser string) error
 }
 
 type defaultChatLogModel struct {
@@ -69,11 +69,10 @@ func (m *defaultChatLogModel) Update(ctx context.Context, data *ChatLog) (*mongo
 	}
 	res, err := m.conn.UpdateOne(ctx, bson.M{"_id": data.ID}, bson.M{
 		"$set": bson.M{
-			"msgContent":  data.MsgContent,
-			"status":      data.Status,
-			"readRecords": data.ReadRecords,
-			"readUsers":   data.ReadUsers,
-			"updateAt":    data.UpdateAt,
+			"msgContent": data.MsgContent,
+			"status":     data.Status,
+			"readUsers":  data.ReadUsers,
+			"updateAt":   data.UpdateAt,
 		},
 	})
 	return res, err
@@ -89,19 +88,13 @@ func (m *defaultChatLogModel) Delete(ctx context.Context, id string) (int64, err
 	return res, err
 }
 
-func (m *defaultChatLogModel) UpdateMakeRead(ctx context.Context, ids []primitive.ObjectID, readRecords []byte, readUser string) error {
-	if len(ids) == 0 {
+func (m *defaultChatLogModel) UpdateMakeRead(ctx context.Context, ids []primitive.ObjectID, readUser string) error {
+	if len(ids) == 0 || readUser == "" {
 		return nil
 	}
-	update := bson.M{}
-	if readUser != "" {
-		// Atomic membership update: different readers can never overwrite
-		// one another, and multiple messages are updated in one command.
-		update["$addToSet"] = bson.M{"readUsers": readUser}
-	} else {
-		update["$set"] = bson.M{"readRecords": readRecords}
-	}
-	_, err := m.conn.UpdateMany(ctx, bson.M{"_id": bson.M{"$in": ids}}, update)
+	_, err := m.conn.UpdateMany(ctx, bson.M{"_id": bson.M{"$in": ids}}, bson.M{
+		"$addToSet": bson.M{"readUsers": readUser},
+	})
 	return err
 }
 

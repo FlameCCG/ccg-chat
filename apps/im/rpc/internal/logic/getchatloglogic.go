@@ -43,7 +43,7 @@ func (l *GetChatLogLogic) GetChatLog(in *im.GetChatLogReq) (*im.GetChatLogResp, 
 				MsgContent:     chatLog.MsgContent,
 				ChatType:       int32(chatLog.ChatType),
 				SendTime:       chatLog.SendTime,
-				ReadRecords:    chatLog.CompatReadRecords(),
+				ReadUsers:      chatLog.ReadUsers,
 			},
 		}}, nil
 	}
@@ -63,7 +63,7 @@ func (l *GetChatLogLogic) GetChatLog(in *im.GetChatLogReq) (*im.GetChatLogResp, 
 			MsgContent:     chatLog.MsgContent,
 			ChatType:       int32(chatLog.ChatType),
 			SendTime:       chatLog.SendTime,
-			ReadRecords:    chatLog.CompatReadRecords(),
+			ReadUsers:      chatLog.ReadUsers,
 		})
 	}
 	return &im.GetChatLogResp{List: res}, nil

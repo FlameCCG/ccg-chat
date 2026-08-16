@@ -3,7 +3,6 @@ package immodels
 import (
 	"testing"
 
-	"easy-chat/ccg-chat/pkg/constants"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
@@ -32,19 +31,4 @@ func TestLatestMessageFilterNeverRollsBackNewerMessage(t *testing.T) {
 	}
 }
 
-func TestChatLogCompatReadRecordsPrefersReadUsersForGroups(t *testing.T) {
-	log := &ChatLog{
-		ChatType:    constants.GroupChatType,
-		ReadRecords: []byte("stale"),
-		ReadUsers:   []string{"u1", "u2"},
-	}
-	got := string(log.CompatReadRecords())
-	if got != `["u1","u2"]` {
-		t.Fatalf("CompatReadRecords() = %q", got)
-	}
 
-	single := &ChatLog{ChatType: constants.SingleChatType, ReadRecords: []byte{1}}
-	if string(single.CompatReadRecords()) != string([]byte{1}) {
-		t.Fatalf("single chat compat records changed: %q", single.CompatReadRecords())
-	}
-}
