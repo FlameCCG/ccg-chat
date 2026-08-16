@@ -109,19 +109,30 @@ func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLog
 	for i, entity := range userEntity.User {
 		userEntitySet[entity.Id] = userEntity.User[i]
 	}
-	// 设置手机号码
-	for i, read := range reads {
-		if u := userEntitySet[read]; u != nil {
-			reads[i] = u.Phone
+	readMembers := make([]*types.ChatLogMemberInfo, 0, len(reads))
+	for _, readId := range reads {
+		info := &types.ChatLogMemberInfo{UserId: readId}
+		if u := userEntitySet[readId]; u != nil {
+			info.Nickname = u.Nickname
+			info.Avatar = u.Avatar
 		}
+		readMembers = append(readMembers, info)
 	}
-	for i, unread := range unreads {
-		if u := userEntitySet[unread]; u != nil {
-			unreads[i] = u.Phone
+
+	unReadMembers := make([]*types.ChatLogMemberInfo, 0, len(unreads))
+	for _, unreadId := range unreads {
+		info := &types.ChatLogMemberInfo{UserId: unreadId}
+		if u := userEntitySet[unreadId]; u != nil {
+			info.Nickname = u.Nickname
+			info.Avatar = u.Avatar
 		}
+		unReadMembers = append(unReadMembers, info)
 	}
+
 	return &types.GetChatLogReadRecordsResp{
-		Reads:   reads,
-		UnReads: unreads,
+		ReadCount:   int32(len(readMembers)),
+		UnReadCount: int32(len(unReadMembers)),
+		Reads:       readMembers,
+		UnReads:     unReadMembers,
 	}, nil
 }

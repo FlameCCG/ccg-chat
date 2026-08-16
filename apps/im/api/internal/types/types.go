@@ -14,12 +14,18 @@ type ChatLog struct {
 	SendTime       int64  `json:"SendTime,omitempty"`
 }
 
+type ChatLogMemberInfo struct {
+	UserId   string `json:"user_id"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
+}
+
 type ChatLogReq struct {
 	MsgId          string `json:"msgId"`
-	ConversationId string `json:"conversationId" binding:"required"`
-	StartSendTime  int64  `json:"startSendTime"`
-	EndSendTime    int64  `json:"endSendTime"`
-	Count          int64  `json:"count"`
+	ConversationId string `json:"conversationId"`
+	StartSendTime  int64  `json:"startSendTime,omitempty"`
+	EndSendTime    int64  `json:"endSendTime,omitempty"`
+	Count          int64  `json:"count,omitempty"`
 }
 
 type ChatLogResp struct {
@@ -35,12 +41,14 @@ type Conversation struct {
 }
 
 type GetChatLogReadRecordsReq struct {
-	MsgId string `json:"msgId"`
+	MsgId string `form:"msgId"`
 }
 
 type GetChatLogReadRecordsResp struct {
-	Reads   []string `json:"reads"`
-	UnReads []string `json:"unReads"`
+	ReadCount   int32                `json:"read_count"`
+	UnReadCount int32                `json:"unread_count"`
+	Reads       []*ChatLogMemberInfo `json:"reads"`
+	UnReads     []*ChatLogMemberInfo `json:"unreads"`
 }
 
 type GetConversationsReq struct {

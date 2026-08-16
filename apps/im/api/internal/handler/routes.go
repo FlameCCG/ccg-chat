@@ -21,7 +21,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: getChatLogHandler(serverCtx),
 			},
 			{
-				// 根据消息id获取已读未读记录
+				// 根据消息ID获取已读未读记录
 				Method:  http.MethodGet,
 				Path:    "/chatlog/readRecords",
 				Handler: getChatLogReadRecordsHandler(serverCtx),

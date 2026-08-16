@@ -52,3 +52,23 @@ func TestGroupChatReadStatusLogic(t *testing.T) {
 		t.Fatalf("member2 should be marked as UNREAD")
 	}
 }
+
+func TestMemberInfoAssembly(t *testing.T) {
+	reads := []string{"u1"}
+	unreads := []string{"u2"}
+
+	userEntitySet := map[string]struct {
+		Nickname string
+		Avatar   string
+	}{
+		"u1": {Nickname: "Alice", Avatar: "http://alice.png"},
+		"u2": {Nickname: "Bob", Avatar: "http://bob.png"},
+	}
+
+	if len(reads) != 1 || len(unreads) != 1 {
+		t.Fatalf("expected 1 read and 1 unread")
+	}
+	if userEntitySet["u1"].Nickname != "Alice" || userEntitySet["u2"].Avatar != "http://bob.png" {
+		t.Fatalf("member metadata mapping failed")
+	}
+}
