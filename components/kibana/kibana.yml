@@ -13,16 +13,6 @@ server.host: "0.0.0.0"
 # 在 Docker Compose 的 easy-chat 网络中，"elasticsearch" 是服务名，可以直接作为主机名使用。
 elasticsearch.hosts: [ "http://elasticsearch:9200" ]
 
-# 4. Kibana 索引
-# Kibana 用来存储其配置、仪表板等数据的 Elasticsearch 索引名称。
-# 建议保持默认。
-kibana.index: ".kibana"
-
-# 5. 语言设置 (可选)
+# 4. 语言设置 (可选)
 # 如果需要中文界面，请取消注释并设置为 "zh-CN"。
-i18n.locale: "zh-CN"
-
-# 6. 日志设置 (可选)
-# 推荐日志级别
-logging.dest: stdout
-logging.verbose: true
+i18n.locale: "zh-CN"

@@ -9,13 +9,13 @@ refreshDuration = "168h"
 connMaxLifeTime = "3m"
 maxIdleConn = 30
 maxOpenConn = 60
-addr = "192.168.40.6:13306"
+addr = "mysql:3306"
 name = "sail" # database name
 pass = "easy-chat"
 user = "root"
 
 [etcd]
-endpoints = ["192.168.40.6:3379"]
+endpoints = ["etcd:2379"]
 username = ""
 password = ""
 dialTimeout = "10s"

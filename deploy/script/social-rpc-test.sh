@@ -1,7 +1,7 @@
 #!/bin/bash
 reso_addr='crpi-v6obuxu47xng63fm.cn-hangzhou.personal.cr.aliyuncs.com/ccg-chat/social-rpc-dev'
 tag='latest'
-pod_ip="192.168.40.6"
+pod_ip="localhost"
 container_name="ccg-chat-social-rpc-test"
 docker stop ${container_name}
 docker rm ${container_name}
