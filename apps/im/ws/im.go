@@ -12,9 +12,9 @@ import (
 	"easy-chat/ccg-chat/apps/im/ws/internal/handler"
 	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
 	"easy-chat/ccg-chat/apps/im/ws/websocket"
+	"easy-chat/ccg-chat/pkg/configserver"
 	"easy-chat/ccg-chat/pkg/online"
 
-	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -27,7 +27,10 @@ const redisOpTimeout = 3 * time.Second
 func main() {
 	flag.Parse()
 	var cfg config.Config
-	conf.MustLoad(*configFile, &cfg)
+	err := configserver.NewConfigServer(*configFile, newSailConfig()).MustLoad(&cfg, nil)
+	if err != nil {
+		panic(err)
+	}
 	if err := cfg.SetUp(); err != nil {
 		logx.Errorf("set up ws config error: %v", err)
 		return
@@ -94,4 +97,20 @@ func main() {
 	if err := srv.Start(); err != nil {
 		logx.Errorf("websocket server exited: %v", err)
 	}
+}
+
+// newSailConfig 组装配置中心连接：本地配置文件可选的 Sail 段 +
+// SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 环境变量覆盖。ProjectKey 为空
+// 时返回 nil，服务直接使用本地配置文件运行。
+func newSailConfig() configserver.ConfigServer {
+	sail := configserver.LoadBootstrap(*configFile).Sail
+	sail.Namespace = "im"
+	sail.Configs = "im-ws.yaml"
+	sail.ConfigFilePath = "./conf"
+	sail.LogLevel = "DEBUG"
+	sail.ApplyEnvOverrides()
+	if sail.ProjectKey == "" {
+		return nil
+	}
+	return configserver.NewSail(&sail)
 }
