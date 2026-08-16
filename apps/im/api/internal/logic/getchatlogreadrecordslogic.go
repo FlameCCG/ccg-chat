@@ -9,7 +9,6 @@ import (
 	"easy-chat/ccg-chat/apps/im/rpc/im"
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
 	"easy-chat/ccg-chat/apps/user/rpc/user"
-	"easy-chat/ccg-chat/pkg/bitmap"
 	"easy-chat/ccg-chat/pkg/constants"
 	"easy-chat/ccg-chat/pkg/ctxdata"
 
@@ -50,15 +49,20 @@ func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLog
 	)
 
 	// 校验当前用户是否有权访问该消息的已读记录
+	readUserSet := make(map[string]struct{}, len(chatlog.ReadUsers))
+	for _, u := range chatlog.ReadUsers {
+		readUserSet[u] = struct{}{}
+	}
+
 	switch constants.ChatType(chatlog.ChatType) {
 	case constants.SingleChatType:
 		if uid != chatlog.SendId && uid != chatlog.RecvId {
 			return nil, errors.New("消息不存在或无权访问")
 		}
-		if bitmap.IsBitmapEmpty(chatlog.ReadRecords) {
-			unreads = []string{chatlog.RecvId}
-		} else {
+		if _, ok := readUserSet[chatlog.RecvId]; ok {
 			reads = append(reads, chatlog.RecvId)
+		} else {
+			unreads = []string{chatlog.RecvId}
 		}
 		ids = []string{chatlog.RecvId, chatlog.SendId}
 	case constants.GroupChatType:
@@ -80,18 +84,17 @@ func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLog
 		if !isMember {
 			return nil, errors.New("消息不存在或无权访问")
 		}
-		bitmaps := bitmap.Load(chatlog.ReadRecords)
-		for _, members := range groupUsers.List {
-			ids = append(ids, members.UserId)
+		for _, member := range groupUsers.List {
+			ids = append(ids, member.UserId)
 
-			if members.UserId == chatlog.SendId {
+			if member.UserId == chatlog.SendId {
 				continue
 			}
 
-			if bitmaps.IsSet(members.UserId) {
-				reads = append(reads, members.UserId)
+			if _, ok := readUserSet[member.UserId]; ok {
+				reads = append(reads, member.UserId)
 			} else {
-				unreads = append(unreads, members.UserId)
+				unreads = append(unreads, member.UserId)
 			}
 		}
 	}
