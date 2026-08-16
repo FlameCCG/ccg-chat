@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"easy-chat/ccg-chat/apps/user/models"
+
 	"github.com/jinzhu/copier"
 	"github.com/pkg/errors"
 
@@ -33,12 +34,5 @@ func (l *UserListLogic) UserList(in *user.PageInfo) (*user.FindUserResp, error) 
 	}
 	res := user.FindUserResp{}
 	_ = copier.Copy(&res.User, users)
-	//for _, v := range res.User {
-	//	for _, u := range users {
-	//		if v.Id == u.Id {
-	//			v.Phone = u.Phone
-	//		}
-	//	}
-	//}
 	return &res, nil
 }
