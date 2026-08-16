@@ -1,9 +1,7 @@
 package websocket
 
 import (
-	"fmt"
 	"net/http"
-	"time"
 )
 
 type Authentication interface {
@@ -11,17 +9,16 @@ type Authentication interface {
 	UserId(r *http.Request) string
 }
 
-// 默认实现
+// authentication 是默认实现，作为未显式配置认证时的兜底。
+// 它必须 fail-closed：拒绝所有连接、不产生任何身份。历史上它信任
+// ?userId= 查询参数且恒真，导致仅需默认认证即可冒充任意用户收发消息。
+// 需要真实认证时请通过 WithServerAuthentication 注入（如 JWT 认证）。
 type authentication struct{}
 
 func (*authentication) Auth(w http.ResponseWriter, r *http.Request) bool {
-	return true
+	return false
 }
 
 func (*authentication) UserId(r *http.Request) string {
-	query := r.URL.Query()
-	if query != nil && query["userId"] != nil {
-		return query["userId"][0]
-	}
-	return fmt.Sprintf("%v", time.Now().UnixMilli())
+	return ""
 }

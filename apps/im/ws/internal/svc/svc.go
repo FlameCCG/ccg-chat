@@ -7,6 +7,7 @@ import (
 	"easy-chat/ccg-chat/apps/im/ws/internal/config"
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
 	"easy-chat/ccg-chat/apps/task/mq/mqclient"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
 )
@@ -37,5 +38,16 @@ func NewServiceContext(cfg config.Config) *ServiceContext {
 		ChatLogModel:          immodels.MustChatLogModel(cfg.Mongo.Url, cfg.Mongo.Db),
 		Social:                socialclient.NewSocial(zrpc.MustNewClient(cfg.SocialRpc)),
 		Redis:                 redis.MustNewRedis(cfg.Redisx),
+	}
+}
+
+// Stop 释放 Kafka 生产者。必须在 WS 服务器停止（不再产生新的推送）之后
+// 调用，保证停机时不丢在途消息。
+func (svc *ServiceContext) Stop() {
+	if err := svc.MsgChatTransferClient.Close(); err != nil {
+		logx.Errorf("close msg chat transfer client error: %v", err)
+	}
+	if err := svc.MsgReadTransferClient.Close(); err != nil {
+		logx.Errorf("close msg read transfer client error: %v", err)
 	}
 }

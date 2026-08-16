@@ -195,6 +195,15 @@ func (s *Server) readAckRigor(conn *Conn) {
 			delete(conn.readMessageSeq, msg.Id)
 			conn.messageMu.Unlock()
 			s.Errorf("message ack RigorAck retry exceeded uid: %v mid: %v", conn.Uid, msg.Id)
+			// 明确告知客户端该消息已放弃，客户端可据此重发，
+			// 而不是无限等待一个永远不会到来的确认。
+			if err := s.Send(&Message{
+				FrameType: FrameErr,
+				Id:        msg.Id,
+				Data:      "ack retry exceeded, message dropped",
+			}, conn); err != nil {
+				s.Infof("send ack-drop notice error uid: %v mid: %v err: %v", conn.Uid, msg.Id, err)
+			}
 			continue
 		}
 		state.errCount++
@@ -230,13 +239,14 @@ func (s *Server) ServerWs(w http.ResponseWriter, r *http.Request) {
 			s.wg.Done()
 		}
 	}()
-	conn := NewConn(s, w, r)
-	if conn == nil {
+	// Authenticate before the HTTP upgrade: an unauthenticated request must
+	// not consume a WebSocket handshake, its buffers or its watchdog.
+	if !s.authentication.Auth(w, r) {
+		http.Error(w, "auth failed", http.StatusUnauthorized)
 		return
 	}
-	if !s.authentication.Auth(w, r) {
-		_ = s.Send(&Message{FrameType: FrameData, Data: "auth failed"}, conn)
-		_ = conn.Close()
+	conn := NewConn(s, w, r)
+	if conn == nil {
 		return
 	}
 	s.addConn(conn, r)
@@ -322,16 +332,22 @@ func (s *Server) Send(msg interface{}, conns ...*Conn) error {
 	if err != nil {
 		return err
 	}
+	var firstErr error
 	for _, conn := range conns {
 		if conn == nil || conn.Closed() {
 			continue
 		}
 		if err = conn.WriteMessage(websocket.TextMessage, data); err != nil {
-			s.Logger.Infof("write message error: %v", err)
+			// 上报写失败而不是吞掉：调用方（推送/ACK/回执链路）依赖该
+			// 错误决定重试或降级。返回首个错误，后续连接继续尝试。
+			s.Logger.Infof("write message error uid: %v err: %v", conn.Uid, err)
+			if firstErr == nil {
+				firstErr = err
+			}
 			continue
 		}
 	}
-	return nil
+	return firstErr
 }
 
 func (s *Server) addConn(conn *Conn, req *http.Request) {

@@ -5,7 +5,7 @@ JwtAuth:
   AccessSecret: 天地不仁以万物为刍狗
 
 Mongo:
-  Url: "mongodb://root:easy-chat@192.168.40.6:47017"
+  Url: "mongodb://root:easy-chat@127.0.0.1:47017"
   Db: "easy-chat"
 
 MsgChatTransfer:

@@ -47,6 +47,9 @@ type Conn struct {
 	// zero-value time.Time sentinel, which was reversed.
 	lastActive atomic.Int64
 
+	// lastNotify throttles onActivity dispatches (online-status refresh).
+	lastNotify atomic.Int64
+
 	maxConnectionIdle  time.Duration
 	maxPendingMessages int
 
@@ -83,11 +86,26 @@ func NewConn(s *Server, w http.ResponseWriter, r *http.Request) *Conn {
 	return conn
 }
 
+// touch updates the last-activity timestamp and notifies the server's
+// activity hook at most once per notify interval, in a fresh goroutine.
+// It is called while the write lock is held, so the Redis round-trip behind
+// onActivity must never run synchronously here: a slow Redis would block
+// every writer (push/ACK/error frames) on this connection.
 func (c *Conn) touch() {
-	c.lastActive.Store(time.Now().UnixNano())
-	if c.s != nil && c.s.opt.onActivity != nil && c.Uid != "" {
-		c.s.opt.onActivity(c.Uid)
+	now := time.Now().UnixNano()
+	c.lastActive.Store(now)
+	if c.s == nil || c.s.opt.onActivity == nil || c.Uid == "" {
+		return
 	}
+	if last := c.lastNotify.Load(); now-last < int64(c.s.opt.activityNotifyInterval) {
+		return
+	}
+	// CAS keeps exactly one notifier per interval even under concurrency.
+	if !c.lastNotify.CompareAndSwap(c.lastNotify.Load(), now) {
+		return
+	}
+	uid := c.Uid
+	go c.s.opt.onActivity(uid)
 }
 
 // Closed reports whether the connection has been closed or the server has

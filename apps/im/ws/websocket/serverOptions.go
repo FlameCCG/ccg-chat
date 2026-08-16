@@ -8,41 +8,43 @@ type ServerOptions func(opt *serverOption)
 
 type serverOption struct {
 	Authentication
-	ack                   AckType
-	ackTimeout            time.Duration
-	patten                string
-	maxConnectionIdle     time.Duration
-	concurrency           int
-	readLimit             int64
-	readTimeout           time.Duration
-	writeTimeout          time.Duration
-	maxPendingMessages    int
-	messageQueueSize      int
-	httpReadHeaderTimeout time.Duration
-	httpReadTimeout       time.Duration
-	httpWriteTimeout      time.Duration
-	httpIdleTimeout       time.Duration
-	onConnect             func(uid string)
-	onDisconnect          func(uid string)
-	onActivity            func(uid string)
+	ack                    AckType
+	ackTimeout             time.Duration
+	patten                 string
+	maxConnectionIdle      time.Duration
+	concurrency            int
+	readLimit              int64
+	readTimeout            time.Duration
+	writeTimeout           time.Duration
+	activityNotifyInterval time.Duration
+	maxPendingMessages     int
+	messageQueueSize       int
+	httpReadHeaderTimeout  time.Duration
+	httpReadTimeout        time.Duration
+	httpWriteTimeout       time.Duration
+	httpIdleTimeout        time.Duration
+	onConnect              func(uid string)
+	onDisconnect           func(uid string)
+	onActivity             func(uid string)
 }
 
 func newServerOption(opts ...ServerOptions) *serverOption {
 	opt := &serverOption{
-		Authentication:        new(authentication),
-		maxConnectionIdle:     defaultMaxConnectionIdle,
-		patten:                "/ws",
-		ackTimeout:            defaultAckTimeout,
-		concurrency:           defaultConcurrency,
-		readLimit:             defaultReadLimit,
-		readTimeout:           defaultReadTimeout,
-		writeTimeout:          defaultWriteTimeout,
-		maxPendingMessages:    defaultMaxPendingMessages,
-		messageQueueSize:      defaultMessageQueueSize,
-		httpReadHeaderTimeout: defaultHTTPReadHeaderTimeout,
-		httpReadTimeout:       defaultHTTPReadTimeout,
-		httpWriteTimeout:      defaultHTTPWriteTimeout,
-		httpIdleTimeout:       defaultHTTPIdleTimeout,
+		Authentication:         new(authentication),
+		maxConnectionIdle:      defaultMaxConnectionIdle,
+		patten:                 "/ws",
+		ackTimeout:             defaultAckTimeout,
+		concurrency:            defaultConcurrency,
+		readLimit:              defaultReadLimit,
+		readTimeout:            defaultReadTimeout,
+		writeTimeout:           defaultWriteTimeout,
+		activityNotifyInterval: defaultActivityNotifyInterval,
+		maxPendingMessages:     defaultMaxPendingMessages,
+		messageQueueSize:       defaultMessageQueueSize,
+		httpReadHeaderTimeout:  defaultHTTPReadHeaderTimeout,
+		httpReadTimeout:        defaultHTTPReadTimeout,
+		httpWriteTimeout:       defaultHTTPWriteTimeout,
+		httpIdleTimeout:        defaultHTTPIdleTimeout,
 	}
 	for _, o := range opts {
 		o(opt)
@@ -96,6 +98,17 @@ func WithServerReadWriteTimeout(readTimeout, writeTimeout time.Duration) ServerO
 		}
 		if writeTimeout > 0 {
 			opt.writeTimeout = writeTimeout
+		}
+	}
+}
+
+// WithServerActivityNotifyInterval throttles the onActivity hook. The hook
+// typically performs a Redis round-trip; it is always dispatched
+// asynchronously, and this interval bounds how often it fires per connection.
+func WithServerActivityNotifyInterval(interval time.Duration) ServerOptions {
+	return func(opt *serverOption) {
+		if interval > 0 {
+			opt.activityNotifyInterval = interval
 		}
 	}
 }
