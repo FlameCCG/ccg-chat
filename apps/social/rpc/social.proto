@@ -59,8 +59,8 @@ message GroupRequests {
 // req resp
 
 message FriendPutInReq {
-  string userId = 2;
-  string reqUid = 3;
+  string userId = 2; // 被申请人（处理人），落库到 friend_requests.user_id
+  string reqUid = 3; // 申请人，落库到 friend_requests.req_uid
   string reqMsg = 4;
   int64  reqTime = 5;
 }
@@ -95,9 +95,20 @@ message GroupCreateReq {
   string icon = 3;
   int32  status = 4;
   string creator_uid = 5;
+  bool   isVerify = 6; // 进群是否需要审批
 }
 message GroupCreateResp {
   string id = 1;
+}
+
+// GroupDelete 为建群跨服务补偿专用：MySQL 建群成功但 im 侧会话建立
+// 失败且重试耗尽时，回滚删除"刚创建、仅有创建者一个成员"的群，
+// 避免"有群无会话"的永久不一致。不作为常规解散群接口使用。
+message GroupDeleteReq {
+  string groupId = 1;    // 群ID
+  string creatorUid = 2; // 操作人，必须与群创建者一致
+}
+message GroupDeleteResp {
 }
 
 message GroupPutinReq {
@@ -158,6 +169,7 @@ service social {
   rpc FriendList(FriendListReq) returns (FriendListResp);
   // 群业务：创建群，修改群，群公告，申请群，用户群列表，群成员，申请群，群退出..
   rpc GroupCreate(GroupCreateReq) returns (GroupCreateResp);
+  rpc GroupDelete(GroupDeleteReq) returns (GroupDeleteResp);
   rpc GroupPutin(GroupPutinReq) returns (GroupPutinResp);
   rpc GroupPutinList(GroupPutinListReq) returns (GroupPutinListResp);
   rpc GroupPutInHandle(GroupPutInHandleReq) returns(GroupPutInHandleResp);

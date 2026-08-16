@@ -40,12 +40,16 @@ func (l *GroupPutInHandleLogic) GroupPutInHandle(req *types.GroupPutInHandleReq)
 		return nil, err
 	}
 	if constants.HandlerResult(req.HandleResult) == constants.PassHandlerResult && res.ReqId != "" {
-		_, err = l.svcCtx.Im.SetUpUserConversation(l.ctx, &imclient.SetUpUserConversationReq{
-			SendId:   res.ReqId,
-			RecvId:   res.GroupId,
-			ChatType: int32(constants.GroupChatType),
-		})
-		if err != nil {
+		// 成员已入群（MySQL 已提交），会话建立必须幂等 + 有限重试；
+		// 最终失败返回错误，客户端重试本接口即可补齐会话（审批已通过时幂等）。
+		if err = withImRetry(l.Logger, "setup user conversation group "+res.GroupId, func() error {
+			_, err := l.svcCtx.Im.SetUpUserConversation(l.ctx, &imclient.SetUpUserConversationReq{
+				SendId:   res.ReqId,
+				RecvId:   res.GroupId,
+				ChatType: int32(constants.GroupChatType),
+			})
+			return err
+		}); err != nil {
 			return nil, err
 		}
 	}

@@ -24,6 +24,7 @@ const (
 	Social_FriendPutInList_FullMethodName   = "/social.social/FriendPutInList"
 	Social_FriendList_FullMethodName        = "/social.social/FriendList"
 	Social_GroupCreate_FullMethodName       = "/social.social/GroupCreate"
+	Social_GroupDelete_FullMethodName       = "/social.social/GroupDelete"
 	Social_GroupPutin_FullMethodName        = "/social.social/GroupPutin"
 	Social_GroupPutinList_FullMethodName    = "/social.social/GroupPutinList"
 	Social_GroupPutInHandle_FullMethodName  = "/social.social/GroupPutInHandle"
@@ -43,6 +44,7 @@ type SocialClient interface {
 	FriendList(ctx context.Context, in *FriendListReq, opts ...grpc.CallOption) (*FriendListResp, error)
 	// 群业务：创建群，修改群，群公告，申请群，用户群列表，群成员，申请群，群退出..
 	GroupCreate(ctx context.Context, in *GroupCreateReq, opts ...grpc.CallOption) (*GroupCreateResp, error)
+	GroupDelete(ctx context.Context, in *GroupDeleteReq, opts ...grpc.CallOption) (*GroupDeleteResp, error)
 	GroupPutin(ctx context.Context, in *GroupPutinReq, opts ...grpc.CallOption) (*GroupPutinResp, error)
 	GroupPutinList(ctx context.Context, in *GroupPutinListReq, opts ...grpc.CallOption) (*GroupPutinListResp, error)
 	GroupPutInHandle(ctx context.Context, in *GroupPutInHandleReq, opts ...grpc.CallOption) (*GroupPutInHandleResp, error)
@@ -102,6 +104,16 @@ func (c *socialClient) GroupCreate(ctx context.Context, in *GroupCreateReq, opts
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GroupCreateResp)
 	err := c.cc.Invoke(ctx, Social_GroupCreate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *socialClient) GroupDelete(ctx context.Context, in *GroupDeleteReq, opts ...grpc.CallOption) (*GroupDeleteResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GroupDeleteResp)
+	err := c.cc.Invoke(ctx, Social_GroupDelete_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -170,6 +182,7 @@ type SocialServer interface {
 	FriendList(context.Context, *FriendListReq) (*FriendListResp, error)
 	// 群业务：创建群，修改群，群公告，申请群，用户群列表，群成员，申请群，群退出..
 	GroupCreate(context.Context, *GroupCreateReq) (*GroupCreateResp, error)
+	GroupDelete(context.Context, *GroupDeleteReq) (*GroupDeleteResp, error)
 	GroupPutin(context.Context, *GroupPutinReq) (*GroupPutinResp, error)
 	GroupPutinList(context.Context, *GroupPutinListReq) (*GroupPutinListResp, error)
 	GroupPutInHandle(context.Context, *GroupPutInHandleReq) (*GroupPutInHandleResp, error)
@@ -199,6 +212,9 @@ func (UnimplementedSocialServer) FriendList(context.Context, *FriendListReq) (*F
 }
 func (UnimplementedSocialServer) GroupCreate(context.Context, *GroupCreateReq) (*GroupCreateResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method GroupCreate not implemented")
+}
+func (UnimplementedSocialServer) GroupDelete(context.Context, *GroupDeleteReq) (*GroupDeleteResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method GroupDelete not implemented")
 }
 func (UnimplementedSocialServer) GroupPutin(context.Context, *GroupPutinReq) (*GroupPutinResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method GroupPutin not implemented")
@@ -326,6 +342,24 @@ func _Social_GroupCreate_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Social_GroupDelete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GroupDeleteReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SocialServer).GroupDelete(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Social_GroupDelete_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SocialServer).GroupDelete(ctx, req.(*GroupDeleteReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Social_GroupPutin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GroupPutinReq)
 	if err := dec(in); err != nil {
@@ -442,6 +476,10 @@ var Social_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GroupCreate",
 			Handler:    _Social_GroupCreate_Handler,
+		},
+		{
+			MethodName: "GroupDelete",
+			Handler:    _Social_GroupDelete_Handler,
 		},
 		{
 			MethodName: "GroupPutin",

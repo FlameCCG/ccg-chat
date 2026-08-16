@@ -60,11 +60,13 @@ type FriendsOnlineResp struct {
 }
 
 type GroupCreateReq struct {
-	Name string `json:"name,omitempty"`
-	Icon string `json:"icon,omitempty"`
+	Name     string `json:"name,omitempty"`
+	Icon     string `json:"icon,omitempty"`
+	IsVerify bool   `json:"is_verify,omitempty"` // 进群是否需要审批
 }
 
 type GroupCreateResp struct {
+	Id string `json:"id,omitempty"` // 群ID
 }
 
 type GroupListReq struct {

@@ -49,6 +49,11 @@ func (s *SocialServer) GroupCreate(ctx context.Context, in *social.GroupCreateRe
 	return l.GroupCreate(in)
 }
 
+func (s *SocialServer) GroupDelete(ctx context.Context, in *social.GroupDeleteReq) (*social.GroupDeleteResp, error) {
+	l := logic.NewGroupDeleteLogic(ctx, s.svcCtx)
+	return l.GroupDelete(in)
+}
+
 func (s *SocialServer) GroupPutin(ctx context.Context, in *social.GroupPutinReq) (*social.GroupPutinResp, error) {
 	l := logic.NewGroupPutinLogic(ctx, s.svcCtx)
 	return l.GroupPutin(in)

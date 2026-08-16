@@ -26,6 +26,8 @@ type (
 	Friends               = social.Friends
 	GroupCreateReq        = social.GroupCreateReq
 	GroupCreateResp       = social.GroupCreateResp
+	GroupDeleteReq        = social.GroupDeleteReq
+	GroupDeleteResp       = social.GroupDeleteResp
 	GroupListReq          = social.GroupListReq
 	GroupListResp         = social.GroupListResp
 	GroupMembers          = social.GroupMembers
@@ -47,6 +49,7 @@ type (
 		FriendList(ctx context.Context, in *FriendListReq, opts ...grpc.CallOption) (*FriendListResp, error)
 		// 群业务：创建群，修改群，群公告，申请群，用户群列表，群成员，申请群，群退出..
 		GroupCreate(ctx context.Context, in *GroupCreateReq, opts ...grpc.CallOption) (*GroupCreateResp, error)
+		GroupDelete(ctx context.Context, in *GroupDeleteReq, opts ...grpc.CallOption) (*GroupDeleteResp, error)
 		GroupPutin(ctx context.Context, in *GroupPutinReq, opts ...grpc.CallOption) (*GroupPutinResp, error)
 		GroupPutinList(ctx context.Context, in *GroupPutinListReq, opts ...grpc.CallOption) (*GroupPutinListResp, error)
 		GroupPutInHandle(ctx context.Context, in *GroupPutInHandleReq, opts ...grpc.CallOption) (*GroupPutInHandleResp, error)
@@ -89,6 +92,11 @@ func (m *defaultSocial) FriendList(ctx context.Context, in *FriendListReq, opts 
 func (m *defaultSocial) GroupCreate(ctx context.Context, in *GroupCreateReq, opts ...grpc.CallOption) (*GroupCreateResp, error) {
 	client := social.NewSocialClient(m.cli.Conn())
 	return client.GroupCreate(ctx, in, opts...)
+}
+
+func (m *defaultSocial) GroupDelete(ctx context.Context, in *GroupDeleteReq, opts ...grpc.CallOption) (*GroupDeleteResp, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.GroupDelete(ctx, in, opts...)
 }
 
 func (m *defaultSocial) GroupPutin(ctx context.Context, in *GroupPutinReq, opts ...grpc.CallOption) (*GroupPutinResp, error) {

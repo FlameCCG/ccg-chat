@@ -38,10 +38,15 @@ func (l *GroupPutInLogic) GroupPutIn(req *types.GroupPutInReq) (resp *types.Grou
 	if err != nil || res.GroupId == "" {
 		return
 	}
-	_, err = l.svcCtx.Im.SetUpUserConversation(l.ctx, &imclient.SetUpUserConversationReq{
-		SendId:   uid,
-		RecvId:   res.GroupId,
-		ChatType: int32(constants.GroupChatType),
+	// 成员已入群（MySQL 已提交），会话建立必须幂等 + 有限重试；
+	// 最终失败返回错误，客户端重试本接口即可补齐会话（GroupPutin 幂等）。
+	err = withImRetry(l.Logger, "setup user conversation group "+res.GroupId, func() error {
+		_, err := l.svcCtx.Im.SetUpUserConversation(l.ctx, &imclient.SetUpUserConversationReq{
+			SendId:   uid,
+			RecvId:   res.GroupId,
+			ChatType: int32(constants.GroupChatType),
+		})
+		return err
 	})
 	return
 }

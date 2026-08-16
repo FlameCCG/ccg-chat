@@ -40,10 +40,9 @@ func (l *GroupCreateLogic) GroupCreate(in *social.GroupCreateReq) (*social.Group
 		Name:       in.Name,
 		Icon:       in.Icon,
 		CreatorUid: in.CreatorUid,
-		//IsVerify:   true,
-		IsVerify:  false, // 默认进群不验证
-		CreatedAt: sql.NullTime{Time: time.Now(), Valid: true},
-		UpdatedAt: sql.NullTime{Time: time.Now(), Valid: true},
+		IsVerify:   in.IsVerify, // 是否进群审批由创建请求决定，不再硬编码
+		CreatedAt:  sql.NullTime{Time: time.Now(), Valid: true},
+		UpdatedAt:  sql.NullTime{Time: time.Now(), Valid: true},
 	}
 
 	err = l.svcCtx.GroupsModel.Trans(l.ctx, func(ctx context.Context, session sqlx.Session) error {

@@ -36,9 +36,10 @@ func (l *GroupPutinLogic) GroupPutin(in *social.GroupPutinReq) (*social.GroupPut
 		return nil, errors.Wrapf(xerr.NewDBErr(), "find group member by group id and req id err %v, req %v, %v", err, in.GroupId, in.ReqId)
 	}
 
-	// 已经是群成员
+	// 已经是群成员：幂等成功返回。首次入群可能已加成员但 im 会话建立失败，
+	// 客户端重试本接口时靠这里放行，继续补齐会话建立。
 	if userGroupMember != nil {
-		return &social.GroupPutinResp{}, errors.New("已经是群成员")
+		return &social.GroupPutinResp{GroupId: in.GroupId}, nil
 	}
 
 	groupReq, err := l.svcCtx.GroupRequestsModel.FindByGroupIdAndReqId(l.ctx, in.GroupId, in.ReqId)

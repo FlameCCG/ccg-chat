@@ -40,7 +40,7 @@ func (l *GroupUserListLogic) GroupUserList(req *types.GroupUserListReq) (resp *t
 	}
 
 	userRecords := make(map[string]*userclient.UserEntity, len(userList.User))
-	for i, _ := range userList.User {
+	for i := range userList.User {
 		userRecords[userList.User[i].Id] = userList.User[i]
 	}
 	respList := make([]*types.GroupMembers, 0, len(groupUsers.List))
