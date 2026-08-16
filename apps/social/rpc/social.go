@@ -29,14 +29,7 @@ var (
 func main() {
 	flag.Parse()
 	var c config.Config
-	err := configserver.NewConfigServer(*configFile, configserver.NewSail(&configserver.Config{
-		ETCDEndpoints:  "192.168.40.6:3379",
-		ProjectKey:     "98c6f2c2287f4c73cea3d40ae7ec3ff2",
-		Namespace:      "social",
-		Configs:        "social-rpc.yaml",
-		ConfigFilePath: "./conf",
-		LogLevel:       "DEBUG",
-	})).MustLoad(&c, onConfigChange)
+	err := configserver.NewConfigServer(*configFile, newSailConfig()).MustLoad(&c, onConfigChange)
 	if err != nil {
 		panic(err)
 	}
@@ -47,6 +40,22 @@ func main() {
 		panic(err)
 	}
 	wg.Wait()
+}
+
+// newSailConfig 组装配置中心连接：本地配置文件可选的 Sail 段 +
+// SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 环境变量覆盖。ProjectKey 为空
+// 时返回 nil，服务直接使用本地配置文件运行。
+func newSailConfig() configserver.ConfigServer {
+	sail := configserver.LoadBootstrap(*configFile).Sail
+	sail.Namespace = "social"
+	sail.Configs = "social-rpc.yaml"
+	sail.ConfigFilePath = "./conf"
+	sail.LogLevel = "DEBUG"
+	sail.ApplyEnvOverrides()
+	if sail.ProjectKey == "" {
+		return nil
+	}
+	return configserver.NewSail(&sail)
 }
 
 func onConfigChange(bytes []byte) error {

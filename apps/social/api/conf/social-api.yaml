@@ -1,29 +1,29 @@
 host: 0.0.0.0
 imrpc:
-    etcd:
-        hosts:
-            - 192.168.40.6:3379
-        key: im.rpc
+  etcd:
+    hosts:
+      - localhost:3379
+    key: im.rpc
 jwtauth:
-    accessexpire: 8640000
-    accesssecret: 天地不仁以万物为刍狗
+  accessexpire: 8640000
+  accesssecret: 天地不仁以万物为刍狗
 name: social
 port: 10003
 redisx:
-    host: 192.168.40.6:16379
-    pass: easy-chat
-    type: node
+  host: localhost:16379
+  pass: easy-chat
+  type: node
 socialrpc:
-    etcd:
-        hosts:
-            - 192.168.40.6:3379
-        key: social.rpc
+  etcd:
+    hosts:
+      - localhost:3379
+    key: social.rpc
 telemetry:
-    batcher: jaeger
-    endpoint: http://192.168.40.6:14268/api/traces
-    name: social.api
+  batcher: jaeger
+  endpoint: http://localhost:14268/api/traces
+  name: social.api
 userrpc:
-    etcd:
-        hosts:
-            - 192.168.40.6:3379
-        key: user.rpc
+  etcd:
+    hosts:
+      - localhost:3379
+    key: user.rpc

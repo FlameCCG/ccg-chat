@@ -1,19 +1,19 @@
 cache:
-    - host: 192.168.40.6:16379
-      pass: easy-chat
-      type: node
+  - host: localhost:16379
+    pass: easy-chat
+    type: node
 etcd:
-    hosts:
-        - 192.168.40.6:3379
-    key: social.rpc
+  hosts:
+    - localhost:3379
+  key: social.rpc
 jwt:
-    accessexpire: 8640000
-    accesssecret: 天地不仁以万物为刍狗
+  accessexpire: 8640000
+  accesssecret: 天地不仁以万物为刍狗
 listenon: 0.0.0.0:10004
 mysql:
-    datasource: root:easy-chat@tcp(192.168.40.6:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
+  datasource: root:easy-chat@tcp(localhost:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
 name: social.rpc
 telemetry:
-    batcher: jaeger
-    endpoint: http://192.168.40.6:14268/api/traces
-    name: social.rpc
+  batcher: jaeger
+  endpoint: http://localhost:14268/api/traces
+  name: social.rpc
