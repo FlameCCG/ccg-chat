@@ -178,35 +178,29 @@ func (m *MsgReadTransfer) UpdateChatLogRead(ctx context.Context, data *mq.MsgMar
 	}
 
 	switch data.ChatType {
-	case constants.GroupChatType:
-		// One atomic $addToSet command covers every message id: concurrent
-		// readers update disjoint set members without overwriting one another.
-		return res, m.svcCtx.ChatLogModel.UpdateMakeRead(ctx, ids, nil, data.SendId)
-	case constants.SingleChatType:
-		return res, m.svcCtx.ChatLogModel.UpdateMakeRead(ctx, ids, []byte{1}, "")
+	case constants.GroupChatType, constants.SingleChatType:
+		// Atomic $addToSet command covers every message id for both single and group chats.
+		return res, m.svcCtx.ChatLogModel.UpdateMakeRead(ctx, ids, data.SendId)
 	default:
 		return nil, errors.New("invalid chat type")
 	}
 }
 
 func encodeReadRecords(chatLog *immodels.ChatLog, reader string) string {
-	if chatLog.ChatType == constants.GroupChatType {
-		users := append([]string(nil), chatLog.ReadUsers...)
-		found := false
-		for _, u := range users {
-			if u == reader {
-				found = true
-				break
-			}
+	users := append([]string(nil), chatLog.ReadUsers...)
+	found := false
+	for _, u := range users {
+		if u == reader {
+			found = true
+			break
 		}
-		if !found {
-			users = append(users, reader)
-		}
-		data, err := json.Marshal(users)
-		if err == nil {
-			return base64.StdEncoding.EncodeToString(data)
-		}
-		return base64.StdEncoding.EncodeToString(chatLog.ReadRecords)
 	}
-	return base64.StdEncoding.EncodeToString([]byte{1})
+	if !found {
+		users = append(users, reader)
+	}
+	data, err := json.Marshal(users)
+	if err == nil {
+		return base64.StdEncoding.EncodeToString(data)
+	}
+	return base64.StdEncoding.EncodeToString([]byte("[]"))
 }

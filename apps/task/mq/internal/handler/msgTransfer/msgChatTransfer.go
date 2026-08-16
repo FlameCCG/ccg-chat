@@ -11,7 +11,6 @@ import (
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
 	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
 	"easy-chat/ccg-chat/apps/task/mq/mq"
-	"easy-chat/ccg-chat/pkg/bitmap"
 	"easy-chat/ccg-chat/pkg/constants"
 )
 
@@ -95,9 +94,6 @@ func (m *MsgChatTransfer) addChatLog(ctx context.Context, data *mq.MsgChatTransf
 		ClientMsgId:    data.ClientMsgId,
 	}
 
-	readRecords := bitmap.NewBitmap(0)
-	readRecords.Set(data.SendId)
-	chatLog.ReadRecords = readRecords.Export()
 	chatLog.ReadUsers = []string{data.SendId}
 
 	inserted, chatLog, err := m.svcCtx.ChatLogModel.InsertUnique(ctx, chatLog)
