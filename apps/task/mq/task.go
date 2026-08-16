@@ -6,8 +6,8 @@ import (
 	"easy-chat/ccg-chat/apps/task/mq/internal/config"
 	"easy-chat/ccg-chat/apps/task/mq/internal/handler"
 	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
+	"easy-chat/ccg-chat/pkg/configserver"
 
-	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
 )
@@ -17,7 +17,10 @@ var configFile = flag.String("f", "etc/dev/task.yaml", "the config file")
 func main() {
 	flag.Parse()
 	var c config.Config
-	conf.MustLoad(*configFile, &c)
+	err := configserver.NewConfigServer(*configFile, newSailConfig()).MustLoad(&c, nil)
+	if err != nil {
+		panic(err)
+	}
 	if err := c.SetUp(); err != nil {
 		logx.Errorf("task mq config set up failed: %v", err)
 		return
@@ -31,4 +34,20 @@ func main() {
 	defer serviceGroup.Stop()
 	logx.Infof("starting task mq consumer at %s", c.ListenOn)
 	serviceGroup.Start()
+}
+
+// newSailConfig 组装配置中心连接：本地配置文件可选的 Sail 段 +
+// SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 环境变量覆盖。ProjectKey 为空
+// 时返回 nil，服务直接使用本地配置文件运行。
+func newSailConfig() configserver.ConfigServer {
+	sail := configserver.LoadBootstrap(*configFile).Sail
+	sail.Namespace = "task"
+	sail.Configs = "task-mq.yaml"
+	sail.ConfigFilePath = "./conf"
+	sail.LogLevel = "DEBUG"
+	sail.ApplyEnvOverrides()
+	if sail.ProjectKey == "" {
+		return nil
+	}
+	return configserver.NewSail(&sail)
 }
