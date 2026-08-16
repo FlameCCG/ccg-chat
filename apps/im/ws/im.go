@@ -3,19 +3,26 @@ package main
 import (
 	"context"
 	"flag"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"easy-chat/ccg-chat/apps/im/ws/internal/config"
 	"easy-chat/ccg-chat/apps/im/ws/internal/handler"
 	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
 	"easy-chat/ccg-chat/apps/im/ws/websocket"
-	"easy-chat/ccg-chat/pkg/constants"
+	"easy-chat/ccg-chat/pkg/online"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
 var configFile = flag.String("f", "etc/dev/im.yaml", "the config file path")
+
+// redisOpTimeout bounds every online-status Redis round-trip issued from the
+// lifecycle callbacks. They run on connection hot paths and must never hang.
+const redisOpTimeout = 3 * time.Second
 
 func main() {
 	flag.Parse()
@@ -27,21 +34,32 @@ func main() {
 	}
 	ctx := svc.NewServiceContext(cfg)
 
-	// Online status lives in Redis with a TTL. WS activity refreshes it and
-	// disconnects remove it; login only creates the initial entry.
-	online := func(uid string) {
+	// defer 为 LIFO：先停 WS 服务器（不再产生新的 Kafka 推送），再关闭
+	// Kafka 生产者，避免停机丢弃在途消息。
+	defer ctx.Stop()
+
+	// Online status lives in Redis, one key per user with its own TTL.
+	// Reconnects and WS activity rewrite the key (an activity timestamp) and
+	// refresh the TTL; only a clean disconnect removes it. Rewriting on
+	// connect is what makes a reconnect recover its online key after the old
+	// connection's disconnect hook removed it.
+	markOnline := func(uid string) {
 		if uid == "" {
 			return
 		}
-		if err := ctx.Redis.ExpireCtx(context.Background(), constants.REDIS_ONLINE_USER, constants.REDIS_ONLINE_USER_TTL_SECONDS); err != nil {
+		c, cancel := context.WithTimeout(context.Background(), redisOpTimeout)
+		defer cancel()
+		if err := online.Mark(c, ctx.Redis, uid, time.Now()); err != nil {
 			logx.Infof("refresh online status failed uid: %v err: %v", uid, err)
 		}
 	}
-	offline := func(uid string) {
+	removeOnline := func(uid string) {
 		if uid == "" {
 			return
 		}
-		if _, err := ctx.Redis.HdelCtx(context.Background(), constants.REDIS_ONLINE_USER, uid); err != nil {
+		c, cancel := context.WithTimeout(context.Background(), redisOpTimeout)
+		defer cancel()
+		if err := online.Remove(c, ctx.Redis, uid); err != nil {
 			logx.Infof("remove online status failed uid: %v err: %v", uid, err)
 		}
 	}
@@ -51,10 +69,21 @@ func main() {
 		websocket.WithServerAck(websocket.NoAck),
 		websocket.WithServerMaxConnectionIdle(10*time.Minute),
 		websocket.WithServerReadWriteTimeout(10*time.Minute, 10*time.Second),
-		websocket.WithServerLifecycle(online, offline, online),
+		websocket.WithServerLifecycle(markOnline, removeOnline, markOnline),
 	)
 	defer srv.Stop()
 	handler.RegisterHandlers(srv, ctx)
+
+	// SIGTERM/SIGINT 下优雅停机：关闭连接、触发 offline 回调。
+	// 没有 signal 处理时进程被直接杀死，defer srv.Stop() 不会执行。
+	go func() {
+		c := make(chan os.Signal, 1)
+		signal.Notify(c, syscall.SIGINT, syscall.SIGTERM)
+		<-c
+		logx.Info("websocket server shutting down on signal")
+		srv.Stop()
+	}()
+
 	logx.Infof("starting websocket server at %s", cfg.ListenOn)
 	if err := srv.Start(); err != nil {
 		logx.Errorf("websocket server exited: %v", err)

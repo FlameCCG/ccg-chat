@@ -2,9 +2,10 @@ package user
 
 import (
 	"context"
+	"time"
 
 	"easy-chat/ccg-chat/apps/user/rpc/user"
-	"easy-chat/ccg-chat/pkg/constants"
+	"easy-chat/ccg-chat/pkg/online"
 	"easy-chat/ccg-chat/pkg/xerr"
 	"github.com/jinzhu/copier"
 	pkgErr "github.com/pkg/errors"
@@ -41,14 +42,12 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 	resp = new(types.LoginResp)
 	_ = copier.Copy(resp, loginResp)
 
-	// Online status is written with a TTL and refreshed by WS activity. A
-	// failed write must not leave a user silently offline forever.
-	if err = l.svcCtx.Redis.HsetCtx(l.ctx, constants.REDIS_ONLINE_USER, loginResp.Id, loginResp.Token); err != nil {
+	// Online status is written to a per-user key with a TTL and refreshed by
+	// WS activity. A failed write must not leave a user silently offline
+	// forever. The key value is an activity timestamp, never the JWT token
+	// itself.
+	if err = online.Mark(l.ctx, l.svcCtx.Redis, loginResp.Id, time.Now()); err != nil {
 		return nil, pkgErr.Wrapf(xerr.NewDBErr(), "set online status error: %v", err)
-	}
-	if err = l.svcCtx.Redis.ExpireCtx(l.ctx, constants.REDIS_ONLINE_USER, constants.REDIS_ONLINE_USER_TTL_SECONDS); err != nil {
-		_, _ = l.svcCtx.Redis.HdelCtx(l.ctx, constants.REDIS_ONLINE_USER, loginResp.Id)
-		return nil, pkgErr.Wrapf(xerr.NewDBErr(), "set online status ttl error: %v", err)
 	}
 	return
 }

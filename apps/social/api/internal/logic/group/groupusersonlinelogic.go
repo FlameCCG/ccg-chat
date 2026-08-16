@@ -3,7 +3,7 @@ package group
 import (
 	"context"
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
-	"easy-chat/ccg-chat/pkg/constants"
+	"easy-chat/ccg-chat/pkg/online"
 
 	"easy-chat/ccg-chat/apps/social/api/internal/svc"
 	"easy-chat/ccg-chat/apps/social/api/internal/types"
@@ -37,13 +37,10 @@ func (l *GroupUsersOnlineLogic) GroupUsersOnline(req *types.GroupUsersOnlineReq)
 	for _, groupUser := range groupUsers.List {
 		uids = append(uids, groupUser.UserId)
 	}
-	values, err := l.svcCtx.Redis.HmgetCtx(l.ctx, constants.REDIS_ONLINE_USER, uids...)
+	// 批量查询指定成员的在线键，不触碰其他用户的数据。
+	resOnlineList, err := online.OnlineMap(l.ctx, l.svcCtx.Redis, uids)
 	if err != nil {
 		return nil, err
-	}
-	resOnlineList := make(map[string]bool, len(uids))
-	for i, u := range uids {
-		resOnlineList[u] = i < len(values) && values[i] != ""
 	}
 	return &types.GroupUsersOnlineResp{OnlineList: resOnlineList}, nil
 }
