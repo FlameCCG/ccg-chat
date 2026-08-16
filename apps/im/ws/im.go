@@ -64,13 +64,19 @@ func main() {
 		}
 	}
 
-	srv := websocket.NewServer(cfg.ListenOn,
+	opts := []websocket.ServerOptions{
 		websocket.WithServerAuthentication(handler.NewJWTAuth(ctx)),
 		websocket.WithServerAck(websocket.NoAck),
-		websocket.WithServerMaxConnectionIdle(10*time.Minute),
+		websocket.WithServerMaxConnectionIdle(10 * time.Minute),
 		websocket.WithServerReadWriteTimeout(10*time.Minute, 10*time.Second),
 		websocket.WithServerLifecycle(markOnline, removeOnline, markOnline),
-	)
+	}
+	scheme := "ws"
+	if cfg.Tls.CertFile != "" && cfg.Tls.KeyFile != "" {
+		scheme = "wss"
+		opts = append(opts, websocket.WithServerTLS(cfg.Tls.CertFile, cfg.Tls.KeyFile))
+	}
+	srv := websocket.NewServer(cfg.ListenOn, opts...)
 	defer srv.Stop()
 	handler.RegisterHandlers(srv, ctx)
 
@@ -84,7 +90,7 @@ func main() {
 		srv.Stop()
 	}()
 
-	logx.Infof("starting websocket server at %s", cfg.ListenOn)
+	logx.Infof("starting websocket server at %s://%s", scheme, cfg.ListenOn)
 	if err := srv.Start(); err != nil {
 		logx.Errorf("websocket server exited: %v", err)
 	}

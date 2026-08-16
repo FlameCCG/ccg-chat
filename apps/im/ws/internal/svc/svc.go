@@ -3,7 +3,6 @@ package svc
 import (
 	"time"
 
-	"easy-chat/ccg-chat/apps/im/immodels"
 	"easy-chat/ccg-chat/apps/im/ws/internal/config"
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
 	"easy-chat/ccg-chat/apps/task/mq/mqclient"
@@ -14,7 +13,6 @@ import (
 
 type ServiceContext struct {
 	Config config.Config
-	immodels.ChatLogModel
 	mqclient.MsgChatTransferClient
 	mqclient.MsgReadTransferClient
 	socialclient.Social
@@ -35,7 +33,6 @@ func NewServiceContext(cfg config.Config) *ServiceContext {
 		Config:                cfg,
 		MsgChatTransferClient: mqclient.NewMsgChatTransferClient(cfg.MsgChatTransfer.Addrs, cfg.MsgChatTransfer.Topic, mqclient.WithPushTimeout(chatTimeout)),
 		MsgReadTransferClient: mqclient.NewMsgReadTransferClient(cfg.MsgReadTransfer.Addrs, cfg.MsgReadTransfer.Topic, mqclient.WithPushTimeout(readTimeout)),
-		ChatLogModel:          immodels.MustChatLogModel(cfg.Mongo.Url, cfg.Mongo.Db),
 		Social:                socialclient.NewSocial(zrpc.MustNewClient(cfg.SocialRpc)),
 		Redis:                 redis.MustNewRedis(cfg.Redisx),
 	}

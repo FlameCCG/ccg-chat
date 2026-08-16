@@ -23,6 +23,8 @@ type serverOption struct {
 	httpReadTimeout        time.Duration
 	httpWriteTimeout       time.Duration
 	httpIdleTimeout        time.Duration
+	tlsCertFile            string
+	tlsKeyFile             string
 	onConnect              func(uid string)
 	onDisconnect           func(uid string)
 	onActivity             func(uid string)
@@ -145,6 +147,17 @@ func WithServerMessageQueueSize(n int) ServerOptions {
 	return func(opt *serverOption) {
 		if n > 0 {
 			opt.messageQueueSize = n
+		}
+	}
+}
+
+// WithServerTLS enables wss: when both files are non-empty the HTTP server
+// serves TLS and clients must connect with the wss scheme.
+func WithServerTLS(certFile, keyFile string) ServerOptions {
+	return func(opt *serverOption) {
+		if certFile != "" && keyFile != "" {
+			opt.tlsCertFile = certFile
+			opt.tlsKeyFile = keyFile
 		}
 	}
 }

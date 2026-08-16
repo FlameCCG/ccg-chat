@@ -12,9 +12,10 @@ type Config struct {
 	JwtAuth  struct {
 		AccessSecret string
 	}
-	Mongo struct {
-		Url string
-		Db  string
+	// Tls 同时配置 CertFile 与 KeyFile 时以 wss 提供服务，留空则使用明文 ws。
+	Tls struct {
+		CertFile string `json:",optional"`
+		KeyFile  string `json:",optional"`
 	}
 	MsgChatTransfer struct {
 		Topic       string

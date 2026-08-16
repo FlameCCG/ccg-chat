@@ -13,21 +13,21 @@ const (
 )
 
 type Message struct {
-	FrameType FrameType   `json:"frameType"` // 消息的类型，0x0表示数据帧，0x1表示ping帧，0x9表示错误帧
-	Id        string      `json:"id"`        // 消息的ID
-	AckSeq    int         `json:"ackSeq"`
-	AckTime   time.Time   `json:"ackTime,omitempty"`
-	ErrCount  int         `json:"errCount,omitempty"`
-	Method    string      `json:"method"` // 调用的方法名
-	FromId    string      `json:"fromId,omitempty"`
-	FormId    string      `json:"formId,omitempty"`
-	Data      interface{} `json:"data"` // 消息
+	FrameType FrameType `json:"frameType"` // 消息的类型，0x0表示数据帧，0x1表示ping帧，0x9表示错误帧
+	Id        string    `json:"id"`        // 消息的ID
+	AckSeq    int       `json:"ackSeq"`
+	AckTime   time.Time `json:"ackTime,omitempty"`
+	ErrCount  int       `json:"errCount,omitempty"`
+	Method    string    `json:"method"` // 调用的方法名
+	// FormId 是历史拼写（正确拼法应为 fromId），但 task/mq 推送链路与
+	// 在线客户端都以 formId 作为线上字段名，保留该字段以兼容。
+	FormId string      `json:"formId,omitempty"`
+	Data   interface{} `json:"data"` // 消息
 }
 
 func NewMessage(formId string, data interface{}) *Message {
 	return &Message{
 		FrameType: FrameData,
-		FromId:    formId,
 		FormId:    formId,
 		Data:      data,
 	}

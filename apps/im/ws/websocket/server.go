@@ -518,6 +518,9 @@ func (s *Server) Start() error {
 	s.startOnce.Do(func() {
 		s.Info("websocket server start")
 	})
+	if s.opt.tlsCertFile != "" && s.opt.tlsKeyFile != "" {
+		return s.httpServer.ListenAndServeTLS(s.opt.tlsCertFile, s.opt.tlsKeyFile)
+	}
 	return s.httpServer.ListenAndServe()
 }
 
