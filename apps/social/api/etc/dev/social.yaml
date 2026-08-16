@@ -27,7 +27,7 @@ ImRpc:
 
 JwtAuth:
   AccessSecret: 天地不仁以万物为刍狗
-  AccessExpire: 8640000
+  AccessExpire: 604800
 
 # Sail 配置中心：删除本段（或置空 ProjectKey）时直接使用本文件运行，
 # 不依赖配置中心；环境变量 SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 可覆盖此处取值。
