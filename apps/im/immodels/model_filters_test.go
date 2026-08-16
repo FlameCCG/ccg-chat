@@ -30,5 +30,3 @@ func TestLatestMessageFilterNeverRollsBackNewerMessage(t *testing.T) {
 		t.Fatalf("sendTime guard must require <= 100: %#v", filter)
 	}
 }
-
-

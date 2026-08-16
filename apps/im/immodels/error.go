@@ -7,6 +7,7 @@ import (
 )
 
 var (
-	ErrNotFound        = mon.ErrNotFound
-	ErrInvalidObjectId = errors.New("invalid objectId")
+	ErrNotFound                = mon.ErrNotFound
+	ErrInvalidObjectId         = errors.New("invalid objectId")
+	ErrInvalidUserConversation = errors.New("invalid user conversation")
 )

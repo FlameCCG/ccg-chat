@@ -9,4 +9,7 @@ db.chat_log.createIndex(
   {name: 'uniq_sender_clientmsgid', unique: true, partialFilterExpression: {clientMsgId: {$type: 'string'}}}
 );
 db.conversation.createIndex({conversationId: 1}, {name: 'uniq_conversation_id', unique: true});
-db.conversations.createIndex({userId: 1}, {name: 'uniq_user_id', unique: true});
+db.user_conversations.createIndex(
+  {userId: 1, conversationId: 1},
+  {name: 'uniq_user_conversation', unique: true}
+);

@@ -12,6 +12,6 @@ Mongo 索引由 `deploy/mongo/init.js` 初始化（同样只在空数据卷首�
 - `chat_log(conversationId, sendTime)`
 - `chat_log(sendId, clientMsgId)` 部分唯一索引（BUG-032 幂等约束）
 - `conversation(conversationId)` 唯一
-- `conversations(userId)` 唯一
+- `user_conversations(userId, conversationId)` 唯一（当前用户会话行式模型）
 
 已有环境的升级需人工评审后执行等价的 `CREATE UNIQUE INDEX`/`createIndex` 迁移，不能直接依赖首次初始化脚本。

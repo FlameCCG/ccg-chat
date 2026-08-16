@@ -34,6 +34,11 @@ func (l *CreateGroupConversationLogic) CreateGroupConversation(in *im.CreateGrou
 	if err != nil && !errors.Is(err, immodels.ErrNotFound) {
 		return nil, pkgErrors.Wrapf(xerr.NewDBErr(), "CreateGroupConversation FindOne err: %v,req: %v", err, in)
 	}
+	// 会话已存在：幂等成功返回。无条件 Insert 会撞重复数据，
+	// 让上游的失败重试（如建群跨服务补偿）必然失败。
+	if err == nil {
+		return res, nil
+	}
 	err = l.svcCtx.ConversationModel.Insert(l.ctx, &immodels.Conversation{
 		ConversationId: in.GroupId,
 		ChatType:       constants.GroupChatType,

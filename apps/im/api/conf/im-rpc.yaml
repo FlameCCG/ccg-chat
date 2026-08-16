@@ -5,5 +5,5 @@ etcd:
 listenon: 0.0.0.0:10002
 mongo:
     db: easy-chat
-    url: mongodb://root:easy-chat@192.168.40.6:47017
+    url: mongodb://root:easy-chat@127.0.0.1:47017
 name: im.rpc

@@ -2,9 +2,10 @@ package logic
 
 import (
 	"context"
+	"math"
+
 	"easy-chat/ccg-chat/apps/im/immodels"
 	"easy-chat/ccg-chat/pkg/xerr"
-	"github.com/jinzhu/copier"
 	"github.com/pkg/errors"
 
 	"easy-chat/ccg-chat/apps/im/rpc/im"
@@ -29,40 +30,82 @@ func NewGetConversationsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 
 // 获取会话
 func (l *GetConversationsLogic) GetConversations(in *im.GetConversationsReq) (*im.GetConversationsResp, error) {
-	// 根据用户id查询用户会话列表
-	data, err := l.svcCtx.ConversationsModel.FindByUserId(l.ctx, in.UserId)
+	rows, err := l.svcCtx.ConversationsModel.ListByUserId(l.ctx, in.UserId)
 	if err != nil {
-		if errors.Is(err, immodels.ErrNotFound) {
-			return &im.GetConversationsResp{}, nil
+		return nil, errors.Wrapf(xerr.NewDBErr(), "GetConversations ListByUserId err: %v,req: %v", err, in.UserId)
+	}
+
+	res := &im.GetConversationsResp{
+		ConversationList: make(map[string]*im.Conversation, len(rows)),
+	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row == nil || row.ConversationId == "" {
+			continue
 		}
-		return nil, errors.Wrapf(xerr.NewDBErr(), "GetConversations FindByUserId err: %v,req: %v", err, in.UserId)
+		res.ConversationList[row.ConversationId] = userConversationToRPC(row)
+		ids = append(ids, row.ConversationId)
 	}
+	if len(ids) == 0 {
+		return res, nil
+	}
+
 	// 根据会话列表，查询具体的会话
-	var res im.GetConversationsResp
-	_ = copier.Copy(&res, &data)
-	ids := make([]string, 0, len(data.ConversationList))
-	for _, conversation := range data.ConversationList {
-		ids = append(ids, conversation.ConversationId)
-	}
 	conversations, err := l.svcCtx.ConversationModel.ListByConversationIds(l.ctx, ids)
 	if err != nil {
 		return nil, errors.Wrapf(xerr.NewDBErr(), "GetConversations ListByConversationIds err: %v,req: %v", err, in.UserId)
 	}
 	// 计算是否存在未读消息
 	for _, conversation := range conversations {
-		if _, ok := res.ConversationList[conversation.ConversationId]; !ok {
+		item, ok := res.ConversationList[conversation.ConversationId]
+		if !ok {
 			continue
 		}
-		// 用户读取的消息量
-		total := res.ConversationList[conversation.ConversationId].Total
-		if total < int32(conversation.Total) {
+		readTotal := int64(item.Total)
+		conversationTotal := int64(conversation.Total)
+		if readTotal < conversationTotal {
 			// 有新的消息
-			res.ConversationList[conversation.ConversationId].Total = int32(conversation.Total)
+			item.Total = clampInt32(conversationTotal)
 			// 有多少未读
-			res.ConversationList[conversation.ConversationId].ToRead = int32(conversation.Total) - total
+			item.ToRead = clampInt32(conversationTotal - readTotal)
 			// 更改当前会话为显示状态
-			res.ConversationList[conversation.ConversationId].IsShow = true
+			item.IsShow = true
 		}
 	}
-	return &res, nil
+	return res, nil
+}
+
+func userConversationToRPC(row *immodels.UserConversation) *im.Conversation {
+	conversation := &im.Conversation{
+		ConversationId: row.ConversationId,
+		ChatType:       int32(row.ChatType),
+		IsShow:         row.IsShow,
+		Seq:            row.Seq,
+		Total:          clampInt32(int64(row.Total)),
+	}
+	if row.Msg != nil {
+		conversation.Msg = &im.ChatLog{
+			Id:             row.Msg.ID.Hex(),
+			ConversationId: row.Msg.ConversationId,
+			SendId:         row.Msg.SendId,
+			RecvId:         row.Msg.RecvId,
+			MsgType:        int32(row.Msg.MsgType),
+			MsgContent:     row.Msg.MsgContent,
+			ChatType:       int32(row.Msg.ChatType),
+			SendTime:       row.Msg.SendTime,
+			ReadUsers:      row.Msg.ReadUsers,
+		}
+	}
+	return conversation
+}
+
+func clampInt32(value int64) int32 {
+	switch {
+	case value > math.MaxInt32:
+		return math.MaxInt32
+	case value < math.MinInt32:
+		return math.MinInt32
+	default:
+		return int32(value)
+	}
 }

@@ -108,14 +108,11 @@ func (m *defaultConversationModel) ListByConversationIds(ctx context.Context, id
 }
 func (m *defaultConversationModel) UpdateMsg(ctx context.Context, chatLog *ChatLog) error {
 	now := time.Now()
-	// The counter and the latest-message pointer are separate atomic
-	// updates. The latest message is replaced only when the new sendTime is
-	// newer than or equal to the current one, so out-of-order consumers can
-	// never roll it back.
+	msgId := chatLog.ID.Hex()
+	// Step 1: 确保会话文档存在（幂等 upsert）。
 	_, err := m.conn.UpdateOne(ctx,
 		bson.M{"conversationId": chatLog.ConversationId},
 		bson.M{
-			"$inc":         bson.M{"total": 1},
 			"$setOnInsert": bson.M{"conversationId": chatLog.ConversationId, "chatType": chatLog.ChatType, "createAt": now},
 			"$set":         bson.M{"updateAt": now},
 		},
@@ -124,6 +121,25 @@ func (m *defaultConversationModel) UpdateMsg(ctx context.Context, chatLog *ChatL
 	if err != nil {
 		return err
 	}
+	// Step 2: 以 lastMsgCountedId 为幂等护栏累加 total。消费重试（InsertUnique
+	// 成功但本步骤此前失败、位点未提交）会重新走到这里，护栏保证同一条消息
+	// 只计数一次。注意此步不能带 upsert，否则护栏不匹配时会插入重复文档。
+	_, err = m.conn.UpdateOne(ctx,
+		bson.M{
+			"conversationId":   chatLog.ConversationId,
+			"lastMsgCountedId": bson.M{"$ne": msgId},
+		},
+		bson.M{
+			"$inc": bson.M{"total": 1},
+			"$set": bson.M{"lastMsgCountedId": msgId, "updateAt": now},
+		},
+	)
+	if err != nil {
+		return err
+	}
+	// Step 3: The latest message is replaced only when the new sendTime is
+	// newer than or equal to the current one, so out-of-order consumers can
+	// never roll it back.
 	_, err = m.conn.UpdateOne(ctx, latestMessageFilter(chatLog.ConversationId, chatLog.SendTime),
 		bson.M{"$set": bson.M{"msg": chatLog, "updateAt": now}},
 	)
