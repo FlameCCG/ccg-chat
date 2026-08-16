@@ -27,22 +27,29 @@ func NewMsgChatTransfer(svc *svc.ServiceContext) *MsgChatTransfer {
 func (m *MsgChatTransfer) Consume(ctx context.Context, key string, value string) error {
 	var data mq.MsgChatTransfer
 	if err := json.Unmarshal([]byte(value), &data); err != nil {
-		return err
+		// 畸形消息是永久错误，重投也无法成功：转投死信（如已配置）供
+		// 审计与重放，然后提交位点跳过。
+		m.Errorf("chat transfer discard malformed message key: %v err: %v", key, err)
+		m.deadLetter(ctx, m.svcCtx.DeadLetterChat, value, err)
+		return nil
 	}
 	// Defense-in-depth authorization: even if the gateway is bypassed or a
 	// forged Kafka record is injected, the consumer refuses messages that do
 	// not match a real conversation member.
 	if err := m.validate(ctx, &data); err != nil {
-		m.Errorf("chat transfer validation failed err: %v", err)
-		return err
+		// 格式/越权校验失败同样属于永久错误，重试只会无限循环。
+		m.Errorf("chat transfer validation failed, discard err: %v", err)
+		m.deadLetter(ctx, m.svcCtx.DeadLetterChat, value, err)
+		return nil
 	}
 
-	chatLog, inserted, err := m.addChatLog(ctx, &data)
+	// 以下为基础设施故障（Mongo/社交 RPC），返回错误保留位点，等待重投。
+	chatLog, _, err := m.addChatLog(ctx, &data)
 	if err != nil {
 		m.Errorf("addChatLog err: %v", err)
 		return err
 	}
-	m.Infof("chat log durable clientMsgId: %v msgId: %v inserted: %v", data.ClientMsgId, chatLog.ID.Hex(), inserted)
+	m.Infof("chat log durable clientMsgId: %v msgId: %v", data.ClientMsgId, chatLog.ID.Hex())
 
 	// Business receipt: durable Mongo write completed with server msgId.
 	// This is separate from the transport ACK and from the "accepted" receipt
@@ -81,6 +88,13 @@ func (m *MsgChatTransfer) validate(ctx context.Context, data *mq.MsgChatTransfer
 	return errors.New("sender is not a group member")
 }
 
+// deadLetter 尽力转投；死信写入失败只记日志，不影响"跳过并提交"的决策。
+func (m *MsgChatTransfer) deadLetter(ctx context.Context, pusher *svc.DeadLetterPusher, value string, cause error) {
+	if err := pusher.Push(ctx, value); err != nil {
+		m.Errorf("push dead letter failed err: %v cause: %v", err, cause)
+	}
+}
+
 func (m *MsgChatTransfer) addChatLog(ctx context.Context, data *mq.MsgChatTransfer) (*immodels.ChatLog, bool, error) {
 	chatLog := &immodels.ChatLog{
 		ConversationId: data.ConversationId,
@@ -100,16 +114,13 @@ func (m *MsgChatTransfer) addChatLog(ctx context.Context, data *mq.MsgChatTransf
 	if err != nil {
 		return nil, false, err
 	}
-	if !inserted {
-		// BUG-009 retry path: the chat log already exists. Do not increment
-		// the conversation counter again; just re-push the same server msgId.
-		return chatLog, false, nil
-	}
-
+	// UpdateMsg 以 msgId 为幂等护栏（lastMsgCountedId 相同则不再 $inc），
+	// 因此无论本次是新插入还是重试（此前 UpdateMsg 失败、位点未提交），
+	// 都在这里补齐会话计数与最新消息指针，不会重复累计。
 	if err := m.svcCtx.ConversationModel.UpdateMsg(ctx, chatLog); err != nil {
-		return nil, true, err
+		return nil, inserted, err
 	}
-	return chatLog, true, nil
+	return chatLog, inserted, nil
 }
 
 func (m *MsgChatTransfer) sendPersisted(data *mq.MsgChatTransfer, msgId string) {

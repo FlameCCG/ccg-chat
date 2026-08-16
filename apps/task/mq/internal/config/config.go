@@ -19,7 +19,13 @@ type Config struct {
 	MsgReadTransfer kq.KqConf
 	SocialRpc       zrpc.RpcClientConf
 	Redisx          redis.RedisConf
-	MsgReadHandler  struct {
+	// DeadLetter 死信 topic：永久性错误（畸形 JSON、校验/越权失败）的
+	// 原始消息转投至此，供审计与重放；Topic 留空表示禁用（仅记日志）。
+	DeadLetter struct {
+		ChatTopic string `json:",optional"`
+		ReadTopic string `json:",optional"`
+	}
+	MsgReadHandler struct {
 		GroupMsgReadHandler          int
 		GroupMsgReadRecordsDelayTime int
 		GroupMsgReadRecordsMaxCount  int

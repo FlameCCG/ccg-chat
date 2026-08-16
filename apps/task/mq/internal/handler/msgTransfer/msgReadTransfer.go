@@ -61,15 +61,29 @@ func NewMsgReadTransfer(svc *svc.ServiceContext) kq.ConsumeHandler {
 func (m *MsgReadTransfer) Consume(ctx context.Context, key, value string) error {
 	var data mq.MsgMarkRead
 	if err := json.Unmarshal([]byte(value), &data); err != nil {
-		return err
+		// 畸形消息是永久错误，重投也无法成功：转投死信（如已配置）供
+		// 审计与重放，然后提交位点跳过。
+		m.Errorf("read transfer discard malformed message key: %v err: %v", key, err)
+		m.deadLetter(ctx, m.svcCtx.DeadLetterRead, value, err)
+		return nil
 	}
 	if err := m.validate(ctx, &data); err != nil {
-		m.Errorf("mark read validation failed err: %v", err)
-		return err
+		// 格式/越权校验失败属于永久错误，重试只会无限循环。
+		m.Errorf("read transfer validation failed, discard err: %v", err)
+		m.deadLetter(ctx, m.svcCtx.DeadLetterRead, value, err)
+		return nil
 	}
 	readRecords, err := m.UpdateChatLogRead(ctx, &data)
 	if err != nil {
 		return err
+	}
+	if len(readRecords) == 0 {
+		// 批内没有任何可用消息：消息尚未落库（跨 topic 竞态）或 msgId 全部
+		// 非法。前者窗口极小且客户端会在下次进入会话时重新上报已读，
+		// 按永久错误跳过，避免毒丸消息卡住分区。
+		m.Infof("read transfer skipped, no readable messages conversationId: %v msgIds: %v",
+			data.ConversationId, data.MsgIds)
+		return nil
 	}
 	push := &ws.Push{
 		ConversationId: data.ConversationId,
@@ -158,23 +172,33 @@ func (m *MsgReadTransfer) validate(ctx context.Context, data *mq.MsgMarkRead) er
 	return errors.New("reader is not a group member")
 }
 
+// deadLetter 尽力转投；死信写入失败只记日志，不影响"跳过并提交"的决策。
+func (m *MsgReadTransfer) deadLetter(ctx context.Context, pusher *svc.DeadLetterPusher, value string, cause error) {
+	if err := pusher.Push(ctx, value); err != nil {
+		m.Errorf("push dead letter failed err: %v cause: %v", err, cause)
+	}
+}
+
 func (m *MsgReadTransfer) UpdateChatLogRead(ctx context.Context, data *mq.MsgMarkRead) (map[string]string, error) {
 	chatLogs, err := m.svcCtx.ChatLogModel.ListByMsgIds(ctx, data.MsgIds)
 	if err != nil {
 		return nil, err
 	}
-	if len(chatLogs) == 0 {
-		return nil, errors.New("no readable messages found")
-	}
 
+	// 单条非法 msgId（不存在/不属于该会话）只跳过该条，不拖垮整批。
 	ids := make([]primitive.ObjectID, 0, len(chatLogs))
 	res := make(map[string]string, len(chatLogs))
 	for _, chatLog := range chatLogs {
 		if chatLog.ConversationId != data.ConversationId || chatLog.ChatType != data.ChatType {
-			return nil, errors.New("msgId does not belong to the target conversation")
+			m.Infof("read transfer skip mismatched msgId: %v conversationId: %v",
+				chatLog.ID.Hex(), chatLog.ConversationId)
+			continue
 		}
 		ids = append(ids, chatLog.ID)
 		res[chatLog.ID.Hex()] = encodeReadRecords(chatLog, data.SendId)
+	}
+	if len(ids) == 0 {
+		return nil, nil
 	}
 
 	switch data.ChatType {

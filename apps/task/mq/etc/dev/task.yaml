@@ -8,6 +8,17 @@ MsgChatTransfer:
   Topic: msgChatTransfer
   Offset: first
   Consumers: 1
+  # 消费失败时不强制提交位点，未提交的消息会在消费者重启/再均衡后重投，
+  # 避免落库失败导致聊天记录永久丢失（go-queue 默认 true 会直接 commit）。
+  # 永久性错误（畸形 JSON、校验失败）已在 Consume 内部识别：转投死信后跳过，
+  # 不会卡住分区。
+  #
+  # go-queue v1.2.2 的库层语义：Consume 返回 error 只是不提交该条，但
+  # kafka-go 按批次末尾 offset+1 提交位点；若同分区后续消息处理成功并提交了
+  # 更高位点，先前那条孤立失败消息会被一并跳过（只有持续失败到重启/再均衡
+  # 才会真正重投）。因此"单条孤立失败"仍可能丢失，这是库层限制，升级
+  # go-queue 或改用逐条提交语义前无法在应用层完全消除。
+  ForceCommit: false
 
 MsgReadTransfer:
   Name: MsgReadTransfer
@@ -17,6 +28,13 @@ MsgReadTransfer:
   Topic: msgReadTransfer
   Offset: first
   Consumers: 1
+  ForceCommit: false
+
+# 死信 topic：永久性错误的原样消息转投至此，供审计与重放
+#（重放 = 把消息重新发布回原 topic）。置空表示禁用。
+DeadLetter:
+  ChatTopic: msgChatTransfer.dead
+  ReadTopic: msgReadTransfer.dead
 
 MsgReadHandler:
   GroupMsgReadHandler: 1 # 1开启，0关闭
@@ -35,7 +53,7 @@ SocialRpc:
     Key: social.rpc
 
 Mongo:
-  Url: "mongodb://root:easy-chat@192.168.40.6:47017"
+  Url: "mongodb://root:easy-chat@127.0.0.1:47017"
   Db: easy-chat
 
 Ws:

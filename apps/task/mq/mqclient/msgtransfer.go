@@ -29,10 +29,17 @@ func WithPushTimeout(timeout time.Duration) PushOptions {
 
 type MsgChatTransferClient interface {
 	Push(ctx context.Context, msg *mq.MsgChatTransfer) error
+	// Close 释放底层 Kafka 生产者；停机时调用，避免在途写入被静默丢弃。
+	Close() error
 }
 
 type kafkaPusher interface {
 	Push(ctx context.Context, value string) error
+}
+
+// closer 由 kq.Pusher 实现；实现为可选断言以便测试注入 fake pusher。
+type closer interface {
+	Close() error
 }
 
 type msgChatTransferClient struct {
@@ -46,7 +53,10 @@ func NewMsgChatTransferClient(addr []string, topic string, opts ...PushOptions) 
 		opt(o)
 	}
 	return &msgChatTransferClient{
-		pusher:  kq.NewPusher(addr, topic),
+		// 同步推送：Push 返回 nil 必须代表 Kafka 已接受写入，网关据此回
+		// conversation.accepted 回执才可信。异步缓冲模式下写失败只打日志，
+		// 会造成"已确认但消息实际丢失"。
+		pusher:  kq.NewPusher(addr, topic, kq.WithSyncPush()),
 		timeout: o.timeout,
 	}
 }
@@ -61,8 +71,16 @@ func (c *msgChatTransferClient) Push(ctx context.Context, msg *mq.MsgChatTransfe
 	return c.pusher.Push(ctx, string(data))
 }
 
+func (c *msgChatTransferClient) Close() error {
+	if cl, ok := c.pusher.(closer); ok {
+		return cl.Close()
+	}
+	return nil
+}
+
 type MsgReadTransferClient interface {
 	Push(ctx context.Context, msg *mq.MsgMarkRead) error
+	Close() error
 }
 
 type msgReadTransferClient struct {
@@ -76,7 +94,8 @@ func NewMsgReadTransferClient(addr []string, topic string, opts ...PushOptions) 
 		opt(o)
 	}
 	return &msgReadTransferClient{
-		pusher:  kq.NewPusher(addr, topic),
+		// 同步推送，理由同 NewMsgChatTransferClient。
+		pusher:  kq.NewPusher(addr, topic, kq.WithSyncPush()),
 		timeout: o.timeout,
 	}
 }
@@ -89,4 +108,11 @@ func (c *msgReadTransferClient) Push(ctx context.Context, msg *mq.MsgMarkRead) e
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	return c.pusher.Push(ctx, string(data))
+}
+
+func (c *msgReadTransferClient) Close() error {
+	if cl, ok := c.pusher.(closer); ok {
+		return cl.Close()
+	}
+	return nil
 }
