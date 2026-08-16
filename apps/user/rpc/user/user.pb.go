@@ -627,58 +627,6 @@ func (x *FindUserResp) GetUser() []*UserEntity {
 	return nil
 }
 
-type PageInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	Size          int32                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PageInfo) Reset() {
-	*x = PageInfo{}
-	mi := &file_apps_user_rpc_user_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PageInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PageInfo) ProtoMessage() {}
-
-func (x *PageInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_user_rpc_user_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PageInfo.ProtoReflect.Descriptor instead.
-func (*PageInfo) Descriptor() ([]byte, []int) {
-	return file_apps_user_rpc_user_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *PageInfo) GetPage() int32 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
-func (x *PageInfo) GetSize() int32 {
-	if x != nil {
-		return x.Size
-	}
-	return 0
-}
-
 var File_apps_user_rpc_user_proto protoreflect.FileDescriptor
 
 const file_apps_user_rpc_user_proto_rawDesc = "" +
@@ -721,17 +669,13 @@ const file_apps_user_rpc_user_proto_rawDesc = "" +
 	"\x05phone\x18\x02 \x01(\tR\x05phone\x12\x10\n" +
 	"\x03ids\x18\x03 \x03(\tR\x03ids\"4\n" +
 	"\fFindUserResp\x12$\n" +
-	"\x04user\x18\x01 \x03(\v2\x10.user.UserEntityR\x04user\"2\n" +
-	"\bPageInfo\x12\x12\n" +
-	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\x05R\x04size2\xa9\x02\n" +
+	"\x04user\x18\x01 \x03(\v2\x10.user.UserEntityR\x04user2\xf9\x01\n" +
 	"\x04User\x12%\n" +
 	"\x04Ping\x12\r.user.Request\x1a\x0e.user.Response\x12(\n" +
 	"\x05Login\x12\x0e.user.LoginReq\x1a\x0f.user.LoginResp\x121\n" +
 	"\bRegister\x12\x11.user.RegisterReq\x1a\x12.user.RegisterResp\x12:\n" +
 	"\vGetUserInfo\x12\x14.user.GetUserInfoReq\x1a\x15.user.GetUserInfoResp\x121\n" +
-	"\bFindUser\x12\x11.user.FindUserReq\x1a\x12.user.FindUserResp\x12.\n" +
-	"\bUserList\x12\x0e.user.PageInfo\x1a\x12.user.FindUserRespB\bZ\x06./userb\x06proto3"
+	"\bFindUser\x12\x11.user.FindUserReq\x1a\x12.user.FindUserRespB\bZ\x06./userb\x06proto3"
 
 var (
 	file_apps_user_rpc_user_proto_rawDescOnce sync.Once
@@ -745,7 +689,7 @@ func file_apps_user_rpc_user_proto_rawDescGZIP() []byte {
 	return file_apps_user_rpc_user_proto_rawDescData
 }
 
-var file_apps_user_rpc_user_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_apps_user_rpc_user_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_apps_user_rpc_user_proto_goTypes = []any{
 	(*UserEntity)(nil),      // 0: user.UserEntity
 	(*Request)(nil),         // 1: user.Request
@@ -758,7 +702,6 @@ var file_apps_user_rpc_user_proto_goTypes = []any{
 	(*GetUserInfoResp)(nil), // 8: user.GetUserInfoResp
 	(*FindUserReq)(nil),     // 9: user.FindUserReq
 	(*FindUserResp)(nil),    // 10: user.FindUserResp
-	(*PageInfo)(nil),        // 11: user.PageInfo
 }
 var file_apps_user_rpc_user_proto_depIdxs = []int32{
 	0,  // 0: user.GetUserInfoResp.user:type_name -> user.UserEntity
@@ -768,15 +711,13 @@ var file_apps_user_rpc_user_proto_depIdxs = []int32{
 	5,  // 4: user.User.Register:input_type -> user.RegisterReq
 	7,  // 5: user.User.GetUserInfo:input_type -> user.GetUserInfoReq
 	9,  // 6: user.User.FindUser:input_type -> user.FindUserReq
-	11, // 7: user.User.UserList:input_type -> user.PageInfo
-	2,  // 8: user.User.Ping:output_type -> user.Response
-	4,  // 9: user.User.Login:output_type -> user.LoginResp
-	6,  // 10: user.User.Register:output_type -> user.RegisterResp
-	8,  // 11: user.User.GetUserInfo:output_type -> user.GetUserInfoResp
-	10, // 12: user.User.FindUser:output_type -> user.FindUserResp
-	10, // 13: user.User.UserList:output_type -> user.FindUserResp
-	8,  // [8:14] is the sub-list for method output_type
-	2,  // [2:8] is the sub-list for method input_type
+	2,  // 7: user.User.Ping:output_type -> user.Response
+	4,  // 8: user.User.Login:output_type -> user.LoginResp
+	6,  // 9: user.User.Register:output_type -> user.RegisterResp
+	8,  // 10: user.User.GetUserInfo:output_type -> user.GetUserInfoResp
+	10, // 11: user.User.FindUser:output_type -> user.FindUserResp
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name
@@ -793,7 +734,7 @@ func file_apps_user_rpc_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apps_user_rpc_user_proto_rawDesc), len(file_apps_user_rpc_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

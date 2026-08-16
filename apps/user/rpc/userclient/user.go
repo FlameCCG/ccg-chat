@@ -20,7 +20,6 @@ type (
 	GetUserInfoResp = user.GetUserInfoResp
 	LoginReq        = user.LoginReq
 	LoginResp       = user.LoginResp
-	PageInfo        = user.PageInfo
 	RegisterReq     = user.RegisterReq
 	RegisterResp    = user.RegisterResp
 	Request         = user.Request
@@ -33,7 +32,6 @@ type (
 		Register(ctx context.Context, in *RegisterReq, opts ...grpc.CallOption) (*RegisterResp, error)
 		GetUserInfo(ctx context.Context, in *GetUserInfoReq, opts ...grpc.CallOption) (*GetUserInfoResp, error)
 		FindUser(ctx context.Context, in *FindUserReq, opts ...grpc.CallOption) (*FindUserResp, error)
-		UserList(ctx context.Context, in *PageInfo, opts ...grpc.CallOption) (*FindUserResp, error)
 	}
 
 	defaultUser struct {
@@ -70,9 +68,4 @@ func (m *defaultUser) GetUserInfo(ctx context.Context, in *GetUserInfoReq, opts 
 func (m *defaultUser) FindUser(ctx context.Context, in *FindUserReq, opts ...grpc.CallOption) (*FindUserResp, error) {
 	client := user.NewUserClient(m.cli.Conn())
 	return client.FindUser(ctx, in, opts...)
-}
-
-func (m *defaultUser) UserList(ctx context.Context, in *PageInfo, opts ...grpc.CallOption) (*FindUserResp, error) {
-	client := user.NewUserClient(m.cli.Conn())
-	return client.UserList(ctx, in, opts...)
 }

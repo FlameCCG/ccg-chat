@@ -47,8 +47,3 @@ func (s *UserServer) FindUser(ctx context.Context, in *user.FindUserReq) (*user.
 	l := logic.NewFindUserLogic(ctx, s.svcCtx)
 	return l.FindUser(in)
 }
-
-func (s *UserServer) UserList(ctx context.Context, in *user.PageInfo) (*user.FindUserResp, error) {
-	l := logic.NewUserListLogic(ctx, s.svcCtx)
-	return l.UserList(in)
-}

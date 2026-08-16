@@ -36,8 +36,8 @@ service user {
 	@handler detail
 	get /user (UserInfoReq) returns (UserInfoResp)
 
-	@doc "用户列表"
-	@handler list
-	get /list (UserListReq) returns (UserListResponse)
+	@doc "搜索用户"
+	@handler search
+	get /search (UserSearchReq) returns (UserSearchResp)
 }
 

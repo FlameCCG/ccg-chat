@@ -63,11 +63,6 @@ message FindUserReq {
 message FindUserResp {
   repeated UserEntity user = 1;
 }
-message PageInfo {
-  int32 page = 1;
-  int32 size = 2;
-}
-
 service User {
   rpc Ping(Request) returns (Response);
 
@@ -78,7 +73,5 @@ service User {
   rpc GetUserInfo(GetUserInfoReq) returns (GetUserInfoResp);
 
   rpc FindUser(FindUserReq) returns (FindUserResp);
-
-  rpc UserList(PageInfo) returns (FindUserResp);
 }
 

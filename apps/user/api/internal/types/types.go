@@ -41,12 +41,17 @@ type UserInfoResp struct {
 	Info User `json:"info"`
 }
 
-type UserListReq struct {
-	PageNum  int32 `json:"page_num"`
-	PageSize int32 `json:"page_size"`
+type UserPublicInfo struct {
+	Id       string `json:"id"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
+	Sex      byte   `json:"sex"`
 }
 
-type UserListResponse struct {
-	Total int32          `json:"total"`
-	List  []UserInfoResp `json:"list"`
+type UserSearchReq struct {
+	Query string `form:"query"`
+}
+
+type UserSearchResp struct {
+	List []UserPublicInfo `json:"list"`
 }

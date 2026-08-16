@@ -7,7 +7,7 @@ info(
 
 type User {
     Id string `json:"id"`
-    Mobile string `json:"mobile"`
+    Phone string `json:"phone"`
     Nickname string `json:"nickname"`
     Sex byte `json:"sex"`
     Avatar string `json:"avatar"`
@@ -46,14 +46,20 @@ type (
     }
 )
 
+
 type (
-    UserListReq {
-        PageNum int32 `json:"page_num"`
-        PageSize int32 `json:"page_size"`
+    UserPublicInfo {
+        Id string `json:"id"`
+        Nickname string `json:"nickname"`
+        Avatar string `json:"avatar"`
+        Sex byte `json:"sex"`
     }
 
-    UserListResponse {
-        Total int32 `json:"total"`
-        List []UserInfoResp `json:"list"`
+    UserSearchReq {
+        Query string `form:"query"`
+    }
+
+    UserSearchResp {
+        List []UserPublicInfo `json:"list"`
     }
 )

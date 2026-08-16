@@ -34,10 +34,10 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
-				// 用户列表
+				// 搜索用户
 				Method:  http.MethodGet,
-				Path:    "/list",
-				Handler: user.ListHandler(serverCtx),
+				Path:    "/search",
+				Handler: user.SearchHandler(serverCtx),
 			},
 			{
 				// 获取用户信息

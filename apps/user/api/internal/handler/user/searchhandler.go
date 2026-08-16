@@ -9,17 +9,17 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-// 用户列表
-func ListHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+// 搜索用户
+func SearchHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.UserListReq
+		var req types.UserSearchReq
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
 
-		l := user.NewListLogic(r.Context(), svcCtx)
-		resp, err := l.List(&req)
+		l := user.NewSearchLogic(r.Context(), svcCtx)
+		resp, err := l.Search(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 		} else {
