@@ -95,7 +95,7 @@ services:
 
   redis:
     image: redis:7.4.9-alpine
-    container_name: easychat-redis
+    container_name: ccgchat-redis
     command: ["redis-server", "--requirepass", "easy-chat", "--appendonly", "yes"]
     environment:
       TZ: Asia/Shanghai
