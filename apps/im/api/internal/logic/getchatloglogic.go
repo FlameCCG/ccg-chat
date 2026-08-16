@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	"easy-chat/ccg-chat/apps/im/api/internal/svc"
@@ -10,6 +9,7 @@ import (
 	"easy-chat/ccg-chat/apps/im/rpc/imclient"
 	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
 	"easy-chat/ccg-chat/pkg/ctxdata"
+	"easy-chat/ccg-chat/pkg/xerr"
 
 	"github.com/jinzhu/copier"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -33,7 +33,7 @@ func NewGetChatLogLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetCha
 func (l *GetChatLogLogic) GetChatLog(req *types.ChatLogReq) (resp *types.ChatLogResp, err error) {
 	uid := ctxdata.GetUId(l.ctx)
 	if uid == "" {
-		return nil, errors.New("用户未登录或身份凭证无效")
+		return nil, xerr.NewUnauthorizedErr("用户未登录或身份凭证无效")
 	}
 
 	// 校验会话权限
@@ -41,7 +41,7 @@ func (l *GetChatLogLogic) GetChatLog(req *types.ChatLogReq) (resp *types.ChatLog
 		// 单聊会话格式为 id1_id2
 		parts := strings.Split(req.ConversationId, "_")
 		if len(parts) != 2 || (parts[0] != uid && parts[1] != uid) {
-			return nil, errors.New("会话不存在或无权访问")
+			return nil, xerr.NewForbiddenErr("会话不存在或无权访问")
 		}
 	} else {
 		// 群聊会话，校验用户是否属于该群
@@ -49,7 +49,7 @@ func (l *GetChatLogLogic) GetChatLog(req *types.ChatLogReq) (resp *types.ChatLog
 			GroupId: req.ConversationId,
 		})
 		if err != nil {
-			return nil, errors.New("会话不存在或无权访问")
+			return nil, xerr.NewForbiddenErr("会话不存在或无权访问")
 		}
 		var isMember bool
 		for _, member := range groupUsers.List {
@@ -59,7 +59,7 @@ func (l *GetChatLogLogic) GetChatLog(req *types.ChatLogReq) (resp *types.ChatLog
 			}
 		}
 		if !isMember {
-			return nil, errors.New("会话不存在或无权访问")
+			return nil, xerr.NewForbiddenErr("会话不存在或无权访问")
 		}
 	}
 

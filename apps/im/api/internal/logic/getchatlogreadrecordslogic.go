@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-	"errors"
 
 	"easy-chat/ccg-chat/apps/im/api/internal/svc"
 	"easy-chat/ccg-chat/apps/im/api/internal/types"
@@ -11,6 +10,7 @@ import (
 	"easy-chat/ccg-chat/apps/user/rpc/user"
 	"easy-chat/ccg-chat/pkg/constants"
 	"easy-chat/ccg-chat/pkg/ctxdata"
+	"easy-chat/ccg-chat/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -32,14 +32,14 @@ func NewGetChatLogReadRecordsLogic(ctx context.Context, svcCtx *svc.ServiceConte
 func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLogReadRecordsReq) (resp *types.GetChatLogReadRecordsResp, err error) {
 	uid := ctxdata.GetUId(l.ctx)
 	if uid == "" {
-		return nil, errors.New("用户未登录或身份凭证无效")
+		return nil, xerr.NewUnauthorizedErr("用户未登录或身份凭证无效")
 	}
 
 	chatlogs, err := l.svcCtx.Im.GetChatLog(l.ctx, &im.GetChatLogReq{
 		MsgId: req.MsgId,
 	})
 	if err != nil || len(chatlogs.List) == 0 {
-		return nil, errors.New("消息不存在或无权访问")
+		return nil, xerr.NewForbiddenErr("消息不存在或无权访问")
 	}
 	var (
 		chatlog = chatlogs.List[0]
@@ -57,7 +57,7 @@ func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLog
 	switch constants.ChatType(chatlog.ChatType) {
 	case constants.SingleChatType:
 		if uid != chatlog.SendId && uid != chatlog.RecvId {
-			return nil, errors.New("消息不存在或无权访问")
+			return nil, xerr.NewForbiddenErr("消息不存在或无权访问")
 		}
 		if _, ok := readUserSet[chatlog.RecvId]; ok {
 			reads = append(reads, chatlog.RecvId)
@@ -72,7 +72,7 @@ func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLog
 			},
 		)
 		if err != nil {
-			return nil, errors.New("消息不存在或无权访问")
+			return nil, xerr.NewForbiddenErr("消息不存在或无权访问")
 		}
 		var isMember bool
 		for _, member := range groupUsers.List {
@@ -82,7 +82,7 @@ func (l *GetChatLogReadRecordsLogic) GetChatLogReadRecords(req *types.GetChatLog
 			}
 		}
 		if !isMember {
-			return nil, errors.New("消息不存在或无权访问")
+			return nil, xerr.NewForbiddenErr("消息不存在或无权访问")
 		}
 		for _, member := range groupUsers.List {
 			ids = append(ids, member.UserId)
