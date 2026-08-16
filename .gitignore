@@ -46,3 +46,4 @@ grafana_data/
 .env.*
 !.env.example
 .agents
+AGENTS.MD
