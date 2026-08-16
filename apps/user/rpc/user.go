@@ -3,12 +3,14 @@ package main
 import (
 	"flag"
 	"sync"
+	"time"
 
 	"easy-chat/ccg-chat/apps/user/rpc/internal/config"
 	"easy-chat/ccg-chat/apps/user/rpc/internal/server"
 	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
 	"easy-chat/ccg-chat/apps/user/rpc/user"
 	"easy-chat/ccg-chat/pkg/configserver"
+	"easy-chat/ccg-chat/pkg/constants"
 	"easy-chat/ccg-chat/pkg/hotreload"
 	"easy-chat/ccg-chat/pkg/interceptor/rpcserver"
 
@@ -90,6 +92,24 @@ func buildServer(c config.Config) (hotreload.StartFunc, hotreload.StopFunc, erro
 	if err := ctx.SetRootToken(); err != nil {
 		return nil, nil, err
 	}
+	// 周期性重铸系统令牌：一次性铸造 + 长有效期的旧方案在令牌过期后会让
+	// task 的推送静默失败。重铸周期取有效期的 1/3，随服务的启停联动。
+	renewDone := make(chan struct{})
+	go func() {
+		interval := time.Duration(constants.SYSTEM_ROOT_TOKEN_EXPIRE_SECONDS/3) * time.Second
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-renewDone:
+				return
+			case <-ticker.C:
+				if err := ctx.SetRootToken(); err != nil {
+					logx.Errorf("renew system root token error: %v", err)
+				}
+			}
+		}
+	}()
 	var grpcHolder hotreload.GRPCServer
 	s, err := zrpc.NewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		grpcHolder.Set(grpcServer)
@@ -99,11 +119,15 @@ func buildServer(c config.Config) (hotreload.StartFunc, hotreload.StopFunc, erro
 		}
 	})
 	if err != nil {
+		close(renewDone)
 		return nil, nil, err
 	}
 	s.AddUnaryInterceptors(rpcserver.LogInterceptor)
 
-	stop := grpcHolder.GracefulStop
+	stop := func() {
+		close(renewDone)
+		grpcHolder.GracefulStop()
+	}
 	start := func() error {
 		logx.Infof("starting user rpc server at %s", c.ListenOn)
 		s.Start()

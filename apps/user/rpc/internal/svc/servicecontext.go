@@ -28,9 +28,11 @@ func NewServiceContext(c config.Config) *ServiceContext {
 func (svc *ServiceContext) SetRootToken() error {
 	// 生成jwt
 	systemToken, err := ctxdata.GetJwtToken(svc.Config.Jwt.AccessSecret, time.Now().Unix(),
-		99999, constants.SYSTEM_ROOT_UID)
+		constants.SYSTEM_ROOT_TOKEN_EXPIRE_SECONDS, constants.SYSTEM_ROOT_UID)
 	if err != nil {
 		return err
 	}
-	return svc.Redis.Set(constants.REDIS_SYSTEM_ROOT_TOKEN, systemToken)
+	// Redis TTL 与 JWT 有效期对齐：令牌过期后键自动消失，不再永久残留
+	return svc.Redis.Setex(constants.REDIS_SYSTEM_ROOT_TOKEN,
+		systemToken, constants.SYSTEM_ROOT_TOKEN_EXPIRE_SECONDS)
 }

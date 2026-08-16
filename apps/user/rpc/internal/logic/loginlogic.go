@@ -15,9 +15,15 @@ import (
 )
 
 var (
-	ErrPhoneNotRegister = xerr.New(xerr.NotFoundError, "手机号未注册")
-	ErrUserPwdError     = xerr.New(xerr.UnauthorizedError, "用户名或密码错误")
-	ErrRecordNotFound   = xerr.New(xerr.NotFoundError, "记录不存在")
+	// ErrUserPwdError 同时覆盖"手机号未注册"与"密码错误"两种情况：
+	// 区分二者会向攻击者提供手机号枚举能力。
+	ErrUserPwdError   = xerr.New(xerr.UnauthorizedError, "手机号或密码错误")
+	ErrRecordNotFound = xerr.New(xerr.NotFoundError, "记录不存在")
+
+	// dummyPasswordHash 用于时序对齐：手机号不存在时也执行一次同等成本的
+	// bcrypt 比较，抹平"未注册快速失败"与"密码错误慢速失败"的响应时间差，
+	// 防止通过耗时枚举已注册手机号。进程启动时生成一次。
+	dummyPasswordHash, _ = encrypt.GenPasswordHash([]byte("easy-chat-login-timing-equalizer"))
 )
 
 type LoginLogic struct {
@@ -39,7 +45,10 @@ func (l *LoginLogic) Login(in *user.LoginReq) (*user.LoginResp, error) {
 	userEntity, err := l.svcCtx.UsersModel.FindByPhone(l.ctx, in.Phone)
 	if err != nil {
 		if errors.Is(err, models.ErrNotFound) {
-			return nil, pkgErr.WithStack(ErrPhoneNotRegister)
+			// 不暴露"手机号未注册"；同时做一次假哈希比较对齐时序，
+			// 与密码错误路径返回同一错误且耗时相当
+			encrypt.ValidatePasswordHash(in.Password, string(dummyPasswordHash))
+			return nil, pkgErr.WithStack(ErrUserPwdError)
 		}
 		return nil, pkgErr.Wrapf(xerr.NewDBErr(), "find user by phone error %v,req %v", err, in.Phone)
 	}
