@@ -103,8 +103,12 @@ func (m *defaultFriendRequestsModel) ListNoHandler(ctx context.Context, userId s
 		return nil, err
 	}
 }
+
+// FindByReqUidAndUserId 只返回仍处于"未处理"状态的申请记录。
+// 已通过/已拒绝的记录不参与查重：拒绝后再次申请会走到 Insert 的
+// ON DUPLICATE KEY UPDATE 分支重置申请，而不是静默 no-op。
 func (m *defaultFriendRequestsModel) FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string) (*FriendRequests, error) {
-	query := fmt.Sprintf("select %s from %s where `req_uid` = ? and `user_id` = ?", friendRequestsRows, m.table)
+	query := fmt.Sprintf("select %s from %s where `req_uid` = ? and `user_id` = ? and `handle_result` = 1", friendRequestsRows, m.table)
 	var resp FriendRequests
 	err := m.QueryRowNoCacheCtx(ctx, &resp, query, reqUid, userId)
 	switch err {

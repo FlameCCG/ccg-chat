@@ -49,10 +49,11 @@ func (l *FriendListLogic) FriendList(req *types.FriendListReq) (resp *types.Frie
 		Ids: uids,
 	})
 	if err != nil {
-		return &types.FriendListResp{}, nil
+		// 不能把查询失败当成"空列表"返回成功，调用方会误以为没有好友
+		return nil, err
 	}
 	userRecords := make(map[string]*userclient.UserEntity, len(users.User))
-	for i, _ := range users.User {
+	for i := range users.User {
 		userRecords[users.User[i].Id] = users.User[i]
 	}
 	respList := make([]*types.Friends, 0, len(friends.List))

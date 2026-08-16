@@ -100,7 +100,9 @@ func (l *FriendPutInHandleLogic) FriendPutInHandle(in *social.FriendPutInHandleR
 				CreatedAt: sql.NullTime{Time: now, Valid: true},
 			},
 		}
-		if _, err = l.svcCtx.FriendsModel.Inserts(ctx, session, friends...); err != nil {
+		// 幂等插入：并发场景下对方可能刚通过反向申请（自动互通过）插入过
+		// 相同的好友行，纯 INSERT 会撞唯一键让整个事务回滚。
+		if _, err = l.svcCtx.FriendsModel.InsertsIgnoreDuplicate(ctx, session, friends...); err != nil {
 			return errors.Wrapf(xerr.NewDBErr(), "insert friends error, req: %d err: %v", in.FriendReqId, err)
 		}
 		return nil

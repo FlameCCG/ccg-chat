@@ -28,9 +28,11 @@ func (l *FriendPutInLogic) FriendPutIn(req *types.FriendPutInReq) (resp *types.F
 
 	uid := ctxdata.GetUId(l.ctx)
 
+	// friend_requests.user_id 存储被申请人（处理人），req_uid 存储申请人。
+	// 方向传反会导致申请人能在自己的待办里"通过"自己的申请。
 	_, err = l.svcCtx.Social.FriendPutIn(l.ctx, &socialclient.FriendPutInReq{
-		UserId:  uid,
-		ReqUid:  req.UserId,
+		UserId:  req.UserId,
+		ReqUid:  uid,
 		ReqMsg:  req.ReqMsg,
 		ReqTime: req.ReqTime,
 	})
