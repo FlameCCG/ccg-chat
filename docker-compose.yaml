@@ -7,14 +7,16 @@ services:
       - --name=etcd
       - --data-dir=/etcd-data
       - --listen-client-urls=http://0.0.0.0:2379
-      # 同时公布宿主机和容器地址。客户端自动同步成员端点后，宿主机
-      # 使用 127.0.0.1:3379，Compose 服务使用 etcd:2379。
-      - --advertise-client-urls=http://127.0.0.1:3379,http://etcd:2379
+      - --advertise-client-urls=http://etcd:2379
       - --listen-peer-urls=http://0.0.0.0:2380
       - --initial-advertise-peer-urls=http://etcd:2380
       - --initial-cluster=etcd=http://etcd:2380
       - --initial-cluster-state=new
+      - --grpc-keepalive-min-time=1s
+      - --grpc-keepalive-interval=5s
+      - --grpc-keepalive-timeout=10s
     ports:
+      - "2379:2379"
       - "3379:2379"
       - "3380:2380"
     volumes:
@@ -100,7 +102,7 @@ services:
     environment:
       TZ: Asia/Shanghai
     ports:
-      - "16379:6379"
+      - "26379:6379"
     volumes:
       - ./components/redis/data:/data
     healthcheck:

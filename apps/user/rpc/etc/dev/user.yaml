@@ -9,12 +9,12 @@ Mysql:
   DataSource: root:easy-chat@tcp(localhost:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
 
 Redisx:
-  Host: localhost:16379
+  Host: localhost:26379
   Type: node
   Pass: easy-chat
 
 Cache:
-  - Host: localhost:16379
+  - Host: localhost:26379
     Type: node
     Pass: easy-chat
 

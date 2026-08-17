@@ -8,10 +8,9 @@ import (
 
 type Config struct {
 	rest.RestConf
-	UserRpc  zrpc.RpcClientConf
-	Redisx   redis.RedisConf
-	Database string
-	JwtAuth  struct {
+	UserRpc zrpc.RpcClientConf
+	Redisx  redis.RedisConf
+	JwtAuth struct {
 		AccessSecret string
 		AccessExpire int64
 	}

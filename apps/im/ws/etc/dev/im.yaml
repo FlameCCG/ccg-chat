@@ -28,7 +28,7 @@ SocialRpc:
     Key: social.rpc
 
 Redisx:
-  Host: localhost:16379
+  Host: localhost:26379
   Type: node
   Pass: easy-chat
 

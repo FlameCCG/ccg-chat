@@ -42,7 +42,7 @@ MsgReadHandler:
   GroupMsgReadRecordsMaxCount: 5 # 最大记录条数
 
 Redisx:
-  Host: localhost:16379
+  Host: localhost:26379
   Type: node
   Pass: easy-chat
 
