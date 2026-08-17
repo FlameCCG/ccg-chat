@@ -16,9 +16,12 @@ var configFile = flag.String("f", "etc/dev/task.yaml", "the config file")
 
 func main() {
 	flag.Parse()
+
+	loader := configserver.NewConfigServer(*configFile, newSailConfig())
+	defer loader.Close()
+
 	var c config.Config
-	err := configserver.NewConfigServer(*configFile, newSailConfig()).MustLoad(&c, nil)
-	if err != nil {
+	if err := loader.MustLoad(&c); err != nil {
 		panic(err)
 	}
 	if err := c.SetUp(); err != nil {

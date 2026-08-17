@@ -26,9 +26,12 @@ const redisOpTimeout = 3 * time.Second
 
 func main() {
 	flag.Parse()
+
+	loader := configserver.NewConfigServer(*configFile, newSailConfig())
+	defer loader.Close()
+
 	var cfg config.Config
-	err := configserver.NewConfigServer(*configFile, newSailConfig()).MustLoad(&cfg, nil)
-	if err != nil {
+	if err := loader.MustLoad(&cfg); err != nil {
 		panic(err)
 	}
 	if err := cfg.SetUp(); err != nil {

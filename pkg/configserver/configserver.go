@@ -8,10 +8,9 @@ import (
 
 var ErrNotSetConfig = errors.New("config not set")
 
-type OnChange func([]byte) error
 type ConfigServer interface {
 	Build() error
-	SetOnChange(OnChange)
+	Close() error
 	FromJsonBytes() ([]byte, error)
 	//Error() error
 }
@@ -28,7 +27,17 @@ func NewConfigServer(configFile string, cs ConfigServer) *configServer {
 	}
 }
 
-func (c *configServer) MustLoad(v any, change OnChange) error {
+func (c *configServer) Close() error {
+	if c.ConfigServer == nil {
+		return nil
+	}
+	return c.ConfigServer.Close()
+}
+
+// MustLoad loads one validated configuration snapshot during process startup.
+// Runtime infrastructure changes are applied by restarting instances through
+// the deployment layer, allowing go-zero to drain each old process normally.
+func (c *configServer) MustLoad(v any) error {
 	//if c.ConfigServer.Error() != nil {
 	//	return c.ConfigServer.Error()
 	//}
@@ -40,10 +49,6 @@ func (c *configServer) MustLoad(v any, change OnChange) error {
 		conf.MustLoad(c.configFile, v)
 		return nil
 	}
-	if change != nil {
-		c.ConfigServer.SetOnChange(change)
-	}
-
 	if err := c.ConfigServer.Build(); err != nil {
 		return err
 	}

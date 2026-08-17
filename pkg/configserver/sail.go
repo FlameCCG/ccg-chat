@@ -57,7 +57,6 @@ func (c *Config) ApplyEnvOverrides() {
 
 type Sail struct {
 	*sail.Sail
-	sail.OnConfigChange
 	c *Config
 }
 
@@ -71,6 +70,13 @@ func NewSail(cfg *Config) *Sail {
 	//	LogLevel:       cfg.LogLevel,
 	//})
 	return &Sail{c: cfg}
+}
+
+func (s *Sail) Close() error {
+	if s.Sail == nil {
+		return nil
+	}
+	return s.Sail.Close()
 }
 
 func (s *Sail) FromJsonBytes() ([]byte, error) {
@@ -90,9 +96,10 @@ func (s *Sail) fromJsonBytes(sail *sail.Sail) ([]byte, error) {
 }
 
 func (s *Sail) Build() error {
-	var opts []sail.Option
-	if s.OnConfigChange != nil {
-		opts = append(opts, sail.WithOnConfigChange(s.OnConfigChange))
+	if s.c.ConfigFilePath != "" {
+		if err := os.MkdirAll(s.c.ConfigFilePath, 0755); err != nil {
+			logx.Errorf("configserver: failed to create config file path %s: %v", s.c.ConfigFilePath, err)
+		}
 	}
 	s.Sail = sail.New(&sail.MetaConfig{
 		ETCDEndpoints:  s.c.ETCDEndpoints,
@@ -101,24 +108,10 @@ func (s *Sail) Build() error {
 		Configs:        s.c.Configs,
 		ConfigFilePath: s.c.ConfigFilePath,
 		LogLevel:       s.c.LogLevel,
-	}, opts...)
+	})
 	return s.Sail.Err()
 }
 
-func (s *Sail) SetOnChange(f OnChange) {
-	s.OnConfigChange = func(configFileKey string, sail *sail.Sail) {
-		data, err := s.fromJsonBytes(sail)
-		logx.Infof("configserver: config changed, configFileKey: %s", configFileKey)
-		if err != nil {
-			logx.Errorf("configserver: failed to marshal config data, err: %v", err)
-			return
-		}
-		if err = f(data); err != nil {
-			logx.Errorf("configserver: failed to call OnChange, err: %v", err)
-			return
-		}
-	}
-}
 func (s *Sail) Error() error {
 	return s.Err()
 }
