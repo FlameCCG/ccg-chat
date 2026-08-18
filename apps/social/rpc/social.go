@@ -8,7 +8,6 @@ import (
 	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
 	"easy-chat/ccg-chat/apps/social/rpc/social"
 	"easy-chat/ccg-chat/pkg/configserver"
-	"easy-chat/ccg-chat/pkg/interceptor"
 	"easy-chat/ccg-chat/pkg/interceptor/rpcserver"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -25,7 +24,6 @@ func main() {
 
 	loader := configserver.NewConfigServer(*configFile, newSailConfig())
 	defer loader.Close()
-
 	var c config.Config
 	if err := loader.MustLoad(&c); err != nil {
 		panic(err)
@@ -40,8 +38,11 @@ func main() {
 	})
 	defer server.Stop()
 
-	server.AddUnaryInterceptors(rpcserver.LogInterceptor, rpcserver.SyncxLimitInterceptor(10))
-	server.AddUnaryInterceptors(interceptor.NewIdempotentServer(interceptor.NewDefaultIdempotent(c.Cache[0].RedisConf)))
+	concurrencyLimit, err := rpcserver.NewConcurrencyLimitInterceptor(c.ConcurrencyLimit)
+	if err != nil {
+		panic(err)
+	}
+	server.AddUnaryInterceptors(rpcserver.LogInterceptor, concurrencyLimit)
 
 	logx.Infof("starting social rpc server at %s", c.ListenOn)
 	server.Start()

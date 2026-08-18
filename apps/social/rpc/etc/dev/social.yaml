@@ -1,5 +1,6 @@
 Name: social.rpc
 ListenOn: 0.0.0.0:10004
+ConcurrencyLimit: 100
 Etcd:
   Hosts:
     - localhost:3379

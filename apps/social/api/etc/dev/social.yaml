@@ -7,6 +7,12 @@ Redisx:
   Type: node
   Pass: easy-chat
 
+Idempotency:
+  LeaseSeconds: 300
+  ResultSeconds: 3600
+  MaxKeyBytes: 128
+  MaxBodyBytes: 1048576
+
 SocialRpc:
   Etcd:
     Hosts:

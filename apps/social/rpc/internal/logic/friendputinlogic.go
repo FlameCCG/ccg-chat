@@ -63,7 +63,6 @@ func (l *FriendPutInLogic) FriendPutIn(in *social.FriendPutInReq) (*social.Frien
 		return nil, err
 	}
 	// 反向申请已被通过：双方此刻就是好友，不能再插入一条待处理的正向申请。
-	// 否则会留下一条悬挂申请，被申请人之后"通过"它会重复插入好友关系。
 	if accepted {
 		return &social.FriendPutInResp{}, nil
 	}

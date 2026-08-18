@@ -53,7 +53,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 
 	server.AddRoutes(
 		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.IdempotenceMiddleware, serverCtx.LimitMiddleware},
+			[]rest.Middleware{serverCtx.LimitMiddleware, serverCtx.IdempotencyMiddleware},
 			[]rest.Route{
 				{
 					// 创群

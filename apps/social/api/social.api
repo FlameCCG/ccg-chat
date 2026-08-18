@@ -189,7 +189,7 @@ service social {
 	prefix:     v1/social
 	group:      group
 	jwt:        JwtAuth
-	middleware: Idempotence,LimitMiddleware
+	middleware: LimitMiddleware,IdempotencyMiddleware
 )
 service social {
 	@doc "创群"

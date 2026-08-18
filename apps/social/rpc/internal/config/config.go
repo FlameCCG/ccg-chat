@@ -7,7 +7,8 @@ import (
 
 type Config struct {
 	zrpc.RpcServerConf
-	Mysql struct {
+	ConcurrencyLimit int `json:",default=100"`
+	Mysql            struct {
 		DataSource string
 	}
 	Cache cache.CacheConf
