@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"easy-chat/ccg-chat/pkg/grpcx"
 	"easy-chat/ccg-chat/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -57,6 +58,13 @@ func classify(err error) (httpStatus, businessCode int, safeMsg string) {
 		businessCode = codeMsg.Code
 		safeMsg = safeBusinessMessage(codeMsg.Code, codeMsg.Msg)
 		httpStatus = httpStatusForBusinessCode(codeMsg.Code)
+		return
+	}
+
+	if code, message, ok := grpcx.BusinessErrorFromStatus(err); ok {
+		businessCode = code
+		safeMsg = message
+		httpStatus = httpStatusForBusinessCode(code)
 		return
 	}
 

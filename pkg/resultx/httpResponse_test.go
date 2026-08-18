@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"easy-chat/ccg-chat/pkg/grpcx"
 	"easy-chat/ccg-chat/pkg/xerr"
 
 	"google.golang.org/grpc/codes"
@@ -40,6 +41,19 @@ func TestErrHandlerBusinessCodeMapping(t *testing.T) {
 				t.Fatalf("got http=%d code=%d, want http=%d code=%d", gotHTTP, resp.Code, tt.http, tt.code)
 			}
 		})
+	}
+}
+
+func TestErrHandlerRestoresBusinessCodeFromGRPCDetails(t *testing.T) {
+	err := grpcx.ToStatusError(xerr.NewNotFoundErr("群不存在"))
+	httpStatus, body := ErrHandler("test")(context.Background(), err)
+	response := body.(*Response)
+
+	if httpStatus != http.StatusNotFound {
+		t.Fatalf("http status = %d, want %d", httpStatus, http.StatusNotFound)
+	}
+	if response.Code != xerr.NotFoundError || response.Msg != "群不存在" {
+		t.Fatalf("response = (%d, %q), want (%d, %q)", response.Code, response.Msg, xerr.NotFoundError, "群不存在")
 	}
 }
 
