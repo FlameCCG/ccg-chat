@@ -18,7 +18,6 @@ var configFile = flag.String("f", "etc/dev/im.yaml", "the config file")
 
 func main() {
 	flag.Parse()
-
 	loader := configserver.NewConfigServer(*configFile, newSailConfig())
 	defer loader.Close()
 
@@ -29,12 +28,10 @@ func main() {
 
 	server := rest.MustNewServer(c.RestConf)
 	defer server.Stop()
-
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)
 	httpx.SetErrorHandlerCtx(resultx.ErrHandler(c.Name))
 	httpx.SetOkHandler(resultx.OkHandler)
-
 	logx.Infof("starting im api server at %s:%d", c.Host, c.Port)
 	server.Start()
 }
