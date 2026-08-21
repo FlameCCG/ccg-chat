@@ -48,3 +48,4 @@ grafana_data/
 !.env.example
 .agents
 AGENTS.MD
+scratch/

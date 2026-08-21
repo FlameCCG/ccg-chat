@@ -1,3 +1,6 @@
+CREATE DATABASE IF NOT EXISTS `ccg-chat`;
+USE `ccg-chat`;
+
 CREATE TABLE `users`
 (
     `id`         varchar(24) COLLATE utf8mb4_unicode_ci  NOT NULL,

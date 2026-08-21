@@ -1,3 +1,6 @@
+CREATE DATABASE IF NOT EXISTS `ccg-chat`;
+USE `ccg-chat`;
+
 CREATE TABLE `wuid` (
     `h` int(10) NOT NULL AUTO_INCREMENT,
     `x` tinyint(4) NOT NULL DEFAULT '0',

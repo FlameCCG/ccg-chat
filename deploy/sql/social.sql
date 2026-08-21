@@ -1,3 +1,6 @@
+CREATE DATABASE IF NOT EXISTS `ccg-chat`;
+USE `ccg-chat`;
+
 CREATE TABLE `friends` (
    `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
    `user_id` varchar(64) COLLATE utf8mb4_unicode_ci  NOT NULL ,
@@ -33,6 +36,8 @@ CREATE TABLE `groups` (
   `is_verify` boolean NOT NULL ,
   `notification` varchar(255) DEFAULT NULL,
   `notification_uid` varchar(64) DEFAULT NULL,
+  `member_count` bigint unsigned NOT NULL DEFAULT 1,
+  `member_version` bigint unsigned NOT NULL DEFAULT 1,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),

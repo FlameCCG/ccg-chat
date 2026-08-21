@@ -11,7 +11,7 @@ maxIdleConn = 30
 maxOpenConn = 60
 addr = "mysql:3306"
 name = "sail" # database name
-pass = "easy-chat"
+pass = "ccg-chat"
 user = "root"
 
 [etcd]

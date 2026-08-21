@@ -5,7 +5,7 @@ MySQL 容器挂载 `deploy/sql` 到 `/docker-entrypoint-initdb.d`，仅在空数
 1. `wuid.sql`：WUID 发号器表（全局唯一）；
 2. `user.sql`：用户表；
 3. `social.sql`：好友、好友申请、群、群成员、群申请表及业务唯一索引；
-4. `sail.sql`：Sail 配置中心说明。Sail v0.5.2 以 etcd 为存储，无 MySQL schema，该文件防止部署人员误以为 Sail schema 缺失。
+4. `sail.sql`：Sail 配置中心默认SQL
 
 Mongo 索引由 `deploy/mongo/init.js` 初始化（同样只在空数据卷首次启动时执行）：
 

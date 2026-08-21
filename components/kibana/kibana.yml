@@ -10,9 +10,9 @@ server.host: "0.0.0.0"
 
 # 3. Elasticsearch 连接设置 (最重要)
 # Kibana 用于连接到 Elasticsearch 实例的 URI 列表。
-# 在 Docker Compose 的 easy-chat 网络中，"elasticsearch" 是服务名，可以直接作为主机名使用。
-elasticsearch.hosts: [ "http://elasticsearch:9200" ]
+# 在 Docker Compose 的 ccg-chat 网络中，"elasticsearch" 是服务名，可以直接作为主机名使用。
+elasticsearch.hosts: ["http://elasticsearch:9200"]
 
 # 4. 语言设置 (可选)
 # 如果需要中文界面，请取消注释并设置为 "zh-CN"。
-i18n.locale: "zh-CN"
+i18n.locale: "zh-CN"
