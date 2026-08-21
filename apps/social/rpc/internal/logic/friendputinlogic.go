@@ -3,16 +3,16 @@ package logic
 import (
 	"context"
 	"database/sql"
-	"easy-chat/ccg-chat/apps/social/socialmodels"
-	"easy-chat/ccg-chat/apps/user/models"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/social/socialmodels"
+	"ccg-chat/apps/user/models"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/xerr"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"time"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -68,7 +68,7 @@ func (l *FriendPutInLogic) FriendPutIn(in *social.FriendPutInReq) (*social.Frien
 	}
 
 	// 创建好友申请记录
-	_, err = l.svcCtx.FriendRequestsModel.Insert(l.ctx, &socialmodels.FriendRequests{
+	_, err = l.svcCtx.FriendRequestsModel.InsertOrReset(l.ctx, nil, &socialmodels.FriendRequests{
 		UserId: in.UserId,
 		ReqUid: in.ReqUid,
 		ReqMsg: sql.NullString{

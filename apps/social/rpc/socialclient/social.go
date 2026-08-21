@@ -7,40 +7,48 @@ package socialclient
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/rpc/social"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
 )
 
 type (
-	FriendListReq         = social.FriendListReq
-	FriendListResp        = social.FriendListResp
-	FriendPutInHandleReq  = social.FriendPutInHandleReq
-	FriendPutInHandleResp = social.FriendPutInHandleResp
-	FriendPutInListReq    = social.FriendPutInListReq
-	FriendPutInListResp   = social.FriendPutInListResp
-	FriendPutInReq        = social.FriendPutInReq
-	FriendPutInResp       = social.FriendPutInResp
-	FriendRequests        = social.FriendRequests
-	Friends               = social.Friends
-	GroupCreateReq        = social.GroupCreateReq
-	GroupCreateResp       = social.GroupCreateResp
-	GroupDeleteReq        = social.GroupDeleteReq
-	GroupDeleteResp       = social.GroupDeleteResp
-	GroupListReq          = social.GroupListReq
-	GroupListResp         = social.GroupListResp
-	GroupMembers          = social.GroupMembers
-	GroupPutInHandleReq   = social.GroupPutInHandleReq
-	GroupPutInHandleResp  = social.GroupPutInHandleResp
-	GroupPutinListReq     = social.GroupPutinListReq
-	GroupPutinListResp    = social.GroupPutinListResp
-	GroupPutinReq         = social.GroupPutinReq
-	GroupPutinResp        = social.GroupPutinResp
-	GroupRequests         = social.GroupRequests
-	GroupUsersReq         = social.GroupUsersReq
-	GroupUsersResp        = social.GroupUsersResp
-	Groups                = social.Groups
+	CheckGroupMemberReq       = social.CheckGroupMemberReq
+	CheckGroupMemberResp      = social.CheckGroupMemberResp
+	FriendListReq             = social.FriendListReq
+	FriendListResp            = social.FriendListResp
+	FriendPutInHandleReq      = social.FriendPutInHandleReq
+	FriendPutInHandleResp     = social.FriendPutInHandleResp
+	FriendPutInListReq        = social.FriendPutInListReq
+	FriendPutInListResp       = social.FriendPutInListResp
+	FriendPutInReq            = social.FriendPutInReq
+	FriendPutInResp           = social.FriendPutInResp
+	FriendRequests            = social.FriendRequests
+	Friends                   = social.Friends
+	GetGroupMemberVersionReq  = social.GetGroupMemberVersionReq
+	GetGroupMemberVersionResp = social.GetGroupMemberVersionResp
+	GroupCreateReq            = social.GroupCreateReq
+	GroupCreateResp           = social.GroupCreateResp
+	GroupDeleteReq            = social.GroupDeleteReq
+	GroupDeleteResp           = social.GroupDeleteResp
+	GroupListReq              = social.GroupListReq
+	GroupListResp             = social.GroupListResp
+	GroupMembers              = social.GroupMembers
+	GroupPutInHandleReq       = social.GroupPutInHandleReq
+	GroupPutInHandleResp      = social.GroupPutInHandleResp
+	GroupPutinListReq         = social.GroupPutinListReq
+	GroupPutinListResp        = social.GroupPutinListResp
+	GroupPutinReq             = social.GroupPutinReq
+	GroupPutinResp            = social.GroupPutinResp
+	GroupRequests             = social.GroupRequests
+	GroupUsersReq             = social.GroupUsersReq
+	GroupUsersResp            = social.GroupUsersResp
+	Groups                    = social.Groups
+	ListGroupMemberIDsReq     = social.ListGroupMemberIDsReq
+	ListGroupMemberIDsResp    = social.ListGroupMemberIDsResp
+	ListUserGroupIDsReq       = social.ListUserGroupIDsReq
+	ListUserGroupIDsResp      = social.ListUserGroupIDsResp
 
 	Social interface {
 		FriendPutIn(ctx context.Context, in *FriendPutInReq, opts ...grpc.CallOption) (*FriendPutInResp, error)
@@ -55,6 +63,10 @@ type (
 		GroupPutInHandle(ctx context.Context, in *GroupPutInHandleReq, opts ...grpc.CallOption) (*GroupPutInHandleResp, error)
 		GroupList(ctx context.Context, in *GroupListReq, opts ...grpc.CallOption) (*GroupListResp, error)
 		GroupUsers(ctx context.Context, in *GroupUsersReq, opts ...grpc.CallOption) (*GroupUsersResp, error)
+		CheckGroupMember(ctx context.Context, in *CheckGroupMemberReq, opts ...grpc.CallOption) (*CheckGroupMemberResp, error)
+		ListUserGroupIDs(ctx context.Context, in *ListUserGroupIDsReq, opts ...grpc.CallOption) (*ListUserGroupIDsResp, error)
+		ListGroupMemberIDs(ctx context.Context, in *ListGroupMemberIDsReq, opts ...grpc.CallOption) (*ListGroupMemberIDsResp, error)
+		GetGroupMemberVersion(ctx context.Context, in *GetGroupMemberVersionReq, opts ...grpc.CallOption) (*GetGroupMemberVersionResp, error)
 	}
 
 	defaultSocial struct {
@@ -122,4 +134,24 @@ func (m *defaultSocial) GroupList(ctx context.Context, in *GroupListReq, opts ..
 func (m *defaultSocial) GroupUsers(ctx context.Context, in *GroupUsersReq, opts ...grpc.CallOption) (*GroupUsersResp, error) {
 	client := social.NewSocialClient(m.cli.Conn())
 	return client.GroupUsers(ctx, in, opts...)
+}
+
+func (m *defaultSocial) CheckGroupMember(ctx context.Context, in *CheckGroupMemberReq, opts ...grpc.CallOption) (*CheckGroupMemberResp, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.CheckGroupMember(ctx, in, opts...)
+}
+
+func (m *defaultSocial) ListUserGroupIDs(ctx context.Context, in *ListUserGroupIDsReq, opts ...grpc.CallOption) (*ListUserGroupIDsResp, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.ListUserGroupIDs(ctx, in, opts...)
+}
+
+func (m *defaultSocial) ListGroupMemberIDs(ctx context.Context, in *ListGroupMemberIDsReq, opts ...grpc.CallOption) (*ListGroupMemberIDsResp, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.ListGroupMemberIDs(ctx, in, opts...)
+}
+
+func (m *defaultSocial) GetGroupMemberVersion(ctx context.Context, in *GetGroupMemberVersionReq, opts ...grpc.CallOption) (*GetGroupMemberVersionResp, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.GetGroupMemberVersion(ctx, in, opts...)
 }

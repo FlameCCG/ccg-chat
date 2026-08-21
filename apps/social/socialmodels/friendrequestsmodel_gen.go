@@ -8,13 +8,14 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
+	"time"
+
 	"github.com/zeromicro/go-zero/core/stores/builder"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"github.com/zeromicro/go-zero/core/stringx"
-	"strings"
-	"time"
 )
 
 var (
@@ -23,19 +24,17 @@ var (
 	friendRequestsRowsExpectAutoSet   = strings.Join(stringx.Remove(friendRequestsFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	friendRequestsRowsWithPlaceHolder = strings.Join(stringx.Remove(friendRequestsFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheFriendRequestsIdPrefix = "cache:friendRequests:id:"
+	cacheFriendRequestsIdPrefix           = "cache:friendRequests:id:"
+	cacheFriendRequestsUserIdReqUidPrefix = "cache:friendRequests:userId:reqUid:"
 )
 
 type (
 	friendRequestsModel interface {
-		Trans(ctx context.Context, fn func(context.Context, sqlx.Session) error) error
 		Insert(ctx context.Context, data *FriendRequests) (sql.Result, error)
 		FindOne(ctx context.Context, id uint64) (*FriendRequests, error)
-		Update(ctx context.Context, session sqlx.Session, data *FriendRequests) error
-		UpdateHandleResult(ctx context.Context, session sqlx.Session, id uint64, expect, handleResult int64, handleMsg sql.NullString, handledAt sql.NullTime) (bool, error)
+		FindOneByUserIdReqUid(ctx context.Context, userId string, reqUid string) (*FriendRequests, error)
+		Update(ctx context.Context, data *FriendRequests) error
 		Delete(ctx context.Context, id uint64) error
-		FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string) (*FriendRequests, error)
-		ListNoHandler(ctx context.Context, userId string) ([]*FriendRequests, error)
 	}
 
 	defaultFriendRequestsModel struct {
@@ -61,18 +60,19 @@ func newFriendRequestsModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.
 		table:      "`friend_requests`",
 	}
 }
-func (m *defaultFriendRequestsModel) Trans(ctx context.Context, fn func(context.Context, sqlx.Session) error) error {
-	return m.TransactCtx(ctx, func(ctx context.Context, conn sqlx.Session) error {
-		return fn(ctx, conn)
-	})
-}
 
 func (m *defaultFriendRequestsModel) Delete(ctx context.Context, id uint64) error {
+	data, err := m.FindOne(ctx, id)
+	if err != nil {
+		return err
+	}
+
 	friendRequestsIdKey := fmt.Sprintf("%s%v", cacheFriendRequestsIdPrefix, id)
-	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
+	friendRequestsUserIdReqUidKey := fmt.Sprintf("%s%v:%v", cacheFriendRequestsUserIdReqUidPrefix, data.UserId, data.ReqUid)
+	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, friendRequestsIdKey)
+	}, friendRequestsIdKey, friendRequestsUserIdReqUidKey)
 	return err
 }
 
@@ -92,25 +92,17 @@ func (m *defaultFriendRequestsModel) FindOne(ctx context.Context, id uint64) (*F
 		return nil, err
 	}
 }
-func (m *defaultFriendRequestsModel) ListNoHandler(ctx context.Context, userId string) ([]*FriendRequests, error) {
-	query := fmt.Sprintf("select %s from %s where `handle_result` = 1 and `user_id` = ?", friendRequestsRows, m.table)
-	var resp []*FriendRequests
-	err := m.QueryRowsNoCacheCtx(ctx, &resp, query, userId)
-	switch err {
-	case nil:
-		return resp, nil
-	default:
-		return nil, err
-	}
-}
 
-// FindByReqUidAndUserId 只返回仍处于"未处理"状态的申请记录。
-// 已通过/已拒绝的记录不参与查重：拒绝后再次申请会走到 Insert 的
-// ON DUPLICATE KEY UPDATE 分支重置申请，而不是静默 no-op。
-func (m *defaultFriendRequestsModel) FindByReqUidAndUserId(ctx context.Context, reqUid string, userId string) (*FriendRequests, error) {
-	query := fmt.Sprintf("select %s from %s where `req_uid` = ? and `user_id` = ? and `handle_result` = 1", friendRequestsRows, m.table)
+func (m *defaultFriendRequestsModel) FindOneByUserIdReqUid(ctx context.Context, userId string, reqUid string) (*FriendRequests, error) {
+	friendRequestsUserIdReqUidKey := fmt.Sprintf("%s%v:%v", cacheFriendRequestsUserIdReqUidPrefix, userId, reqUid)
 	var resp FriendRequests
-	err := m.QueryRowNoCacheCtx(ctx, &resp, query, reqUid, userId)
+	err := m.QueryRowIndexCtx(ctx, &resp, friendRequestsUserIdReqUidKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+		query := fmt.Sprintf("select %s from %s where `user_id` = ? and `req_uid` = ? limit 1", friendRequestsRows, m.table)
+		if err := conn.QueryRowCtx(ctx, &resp, query, userId, reqUid); err != nil {
+			return nil, err
+		}
+		return resp.Id, nil
+	}, m.queryPrimary)
 	switch err {
 	case nil:
 		return &resp, nil
@@ -123,19 +115,26 @@ func (m *defaultFriendRequestsModel) FindByReqUidAndUserId(ctx context.Context, 
 
 func (m *defaultFriendRequestsModel) Insert(ctx context.Context, data *FriendRequests) (sql.Result, error) {
 	friendRequestsIdKey := fmt.Sprintf("%s%v", cacheFriendRequestsIdPrefix, data.Id)
+	friendRequestsUserIdReqUidKey := fmt.Sprintf("%s%v:%v", cacheFriendRequestsUserIdReqUidPrefix, data.UserId, data.ReqUid)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?) on duplicate key update `req_msg` = values(`req_msg`), `req_time` = values(`req_time`), `handle_result` = values(`handle_result`), `handle_msg` = values(`handle_msg`), `handled_at` = values(`handled_at`)", m.table, friendRequestsRowsExpectAutoSet)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, friendRequestsRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.UserId, data.ReqUid, data.ReqMsg, data.ReqTime, data.HandleResult, data.HandleMsg, data.HandledAt)
-	}, friendRequestsIdKey)
+	}, friendRequestsIdKey, friendRequestsUserIdReqUidKey)
 	return ret, err
 }
 
-func (m *defaultFriendRequestsModel) Update(ctx context.Context, session sqlx.Session, data *FriendRequests) error {
+func (m *defaultFriendRequestsModel) Update(ctx context.Context, newData *FriendRequests) error {
+	data, err := m.FindOne(ctx, newData.Id)
+	if err != nil {
+		return err
+	}
+
 	friendRequestsIdKey := fmt.Sprintf("%s%v", cacheFriendRequestsIdPrefix, data.Id)
-	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
+	friendRequestsUserIdReqUidKey := fmt.Sprintf("%s%v:%v", cacheFriendRequestsUserIdReqUidPrefix, data.UserId, data.ReqUid)
+	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, friendRequestsRowsWithPlaceHolder)
-		return session.ExecCtx(ctx, query, data.UserId, data.ReqUid, data.ReqMsg, data.ReqTime, data.HandleResult, data.HandleMsg, data.HandledAt, data.Id)
-	}, friendRequestsIdKey)
+		return conn.ExecCtx(ctx, query, newData.UserId, newData.ReqUid, newData.ReqMsg, newData.ReqTime, newData.HandleResult, newData.HandleMsg, newData.HandledAt, newData.Id)
+	}, friendRequestsIdKey, friendRequestsUserIdReqUidKey)
 	return err
 }
 

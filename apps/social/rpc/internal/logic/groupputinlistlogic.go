@@ -2,12 +2,12 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/xerr"
 	"github.com/jinzhu/copier"
 	"github.com/pkg/errors"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

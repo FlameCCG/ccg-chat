@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"testing"
 
-	"easy-chat/ccg-chat/apps/social/rpc/social"
-	"easy-chat/ccg-chat/apps/social/socialmodels"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/socialmodels"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/xerr"
 )
 
 func nullResult(v constants.HandlerResult) sql.NullInt64 {

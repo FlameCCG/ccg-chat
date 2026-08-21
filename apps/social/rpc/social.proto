@@ -31,6 +31,8 @@ message Groups {
   bool   isVerify = 7; // 是否认证
   string notification = 8; // 公告通知
   string notificationUid = 9;
+  int64 memberCount = 10;
+  int64 memberVersion = 11;
 }
 
 message GroupMembers {
@@ -156,6 +158,40 @@ message GroupUsersReq {
 }
 message GroupUsersResp {
   repeated GroupMembers List = 1;
+  int64 memberVersion = 2;
+  int64 memberCount = 3;
+}
+
+message CheckGroupMemberReq {
+  string groupId = 1;
+  string userId = 2;
+}
+message CheckGroupMemberResp {
+  bool isMember = 1;
+  int64 memberVersion = 2;
+}
+
+message ListUserGroupIDsReq {
+  string userId = 1;
+}
+message ListUserGroupIDsResp {
+  repeated string groupIds = 1;
+}
+
+message ListGroupMemberIDsReq {
+  string groupId = 1;
+}
+message ListGroupMemberIDsResp {
+  repeated string userIds = 1;
+  int64 memberVersion = 2;
+}
+
+message GetGroupMemberVersionReq {
+  string groupId = 1;
+}
+message GetGroupMemberVersionResp {
+  int64 memberVersion = 1;
+  int64 memberCount = 2;
 }
 
 
@@ -175,4 +211,8 @@ service social {
   rpc GroupPutInHandle(GroupPutInHandleReq) returns(GroupPutInHandleResp);
   rpc GroupList(GroupListReq) returns (GroupListResp);
   rpc GroupUsers(GroupUsersReq) returns (GroupUsersResp);
+  rpc CheckGroupMember(CheckGroupMemberReq) returns (CheckGroupMemberResp);
+  rpc ListUserGroupIDs(ListUserGroupIDsReq) returns (ListUserGroupIDsResp);
+  rpc ListGroupMemberIDs(ListGroupMemberIDsReq) returns (ListGroupMemberIDsResp);
+  rpc GetGroupMemberVersion(GetGroupMemberVersionReq) returns (GetGroupMemberVersionResp);
 }

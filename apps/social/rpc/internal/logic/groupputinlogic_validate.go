@@ -1,6 +1,6 @@
 package logic
 
-import "easy-chat/ccg-chat/pkg/constants"
+import "ccg-chat/pkg/constants"
 
 // decideGroupPutinAutoPass 判断入群申请是否免审批：无需审批的群直接通过；
 // 需审批的群仅当被群主/管理员邀请时自动通过，并把处理人记为邀请人。

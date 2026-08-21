@@ -6,9 +6,9 @@ package handler
 import (
 	"net/http"
 
-	friend "easy-chat/ccg-chat/apps/social/api/internal/handler/friend"
-	group "easy-chat/ccg-chat/apps/social/api/internal/handler/group"
-	"easy-chat/ccg-chat/apps/social/api/internal/svc"
+	friend "ccg-chat/apps/social/api/internal/handler/friend"
+	group "ccg-chat/apps/social/api/internal/handler/group"
+	"ccg-chat/apps/social/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
 )

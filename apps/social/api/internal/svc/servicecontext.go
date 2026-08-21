@@ -3,12 +3,12 @@ package svc
 import (
 	"time"
 
-	"easy-chat/ccg-chat/apps/im/rpc/imclient"
-	"easy-chat/ccg-chat/apps/social/api/internal/config"
-	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
-	"easy-chat/ccg-chat/apps/user/rpc/userclient"
-	"easy-chat/ccg-chat/pkg/interceptor"
-	"easy-chat/ccg-chat/pkg/middleware"
+	"ccg-chat/apps/im/rpc/imclient"
+	"ccg-chat/apps/social/api/internal/config"
+	"ccg-chat/apps/social/rpc/socialclient"
+	"ccg-chat/apps/user/rpc/userclient"
+	"ccg-chat/pkg/interceptor"
+	"ccg-chat/pkg/middleware"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"

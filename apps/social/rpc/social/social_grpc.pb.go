@@ -19,17 +19,21 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Social_FriendPutIn_FullMethodName       = "/social.social/FriendPutIn"
-	Social_FriendPutInHandle_FullMethodName = "/social.social/FriendPutInHandle"
-	Social_FriendPutInList_FullMethodName   = "/social.social/FriendPutInList"
-	Social_FriendList_FullMethodName        = "/social.social/FriendList"
-	Social_GroupCreate_FullMethodName       = "/social.social/GroupCreate"
-	Social_GroupDelete_FullMethodName       = "/social.social/GroupDelete"
-	Social_GroupPutin_FullMethodName        = "/social.social/GroupPutin"
-	Social_GroupPutinList_FullMethodName    = "/social.social/GroupPutinList"
-	Social_GroupPutInHandle_FullMethodName  = "/social.social/GroupPutInHandle"
-	Social_GroupList_FullMethodName         = "/social.social/GroupList"
-	Social_GroupUsers_FullMethodName        = "/social.social/GroupUsers"
+	Social_FriendPutIn_FullMethodName           = "/social.social/FriendPutIn"
+	Social_FriendPutInHandle_FullMethodName     = "/social.social/FriendPutInHandle"
+	Social_FriendPutInList_FullMethodName       = "/social.social/FriendPutInList"
+	Social_FriendList_FullMethodName            = "/social.social/FriendList"
+	Social_GroupCreate_FullMethodName           = "/social.social/GroupCreate"
+	Social_GroupDelete_FullMethodName           = "/social.social/GroupDelete"
+	Social_GroupPutin_FullMethodName            = "/social.social/GroupPutin"
+	Social_GroupPutinList_FullMethodName        = "/social.social/GroupPutinList"
+	Social_GroupPutInHandle_FullMethodName      = "/social.social/GroupPutInHandle"
+	Social_GroupList_FullMethodName             = "/social.social/GroupList"
+	Social_GroupUsers_FullMethodName            = "/social.social/GroupUsers"
+	Social_CheckGroupMember_FullMethodName      = "/social.social/CheckGroupMember"
+	Social_ListUserGroupIDs_FullMethodName      = "/social.social/ListUserGroupIDs"
+	Social_ListGroupMemberIDs_FullMethodName    = "/social.social/ListGroupMemberIDs"
+	Social_GetGroupMemberVersion_FullMethodName = "/social.social/GetGroupMemberVersion"
 )
 
 // SocialClient is the client API for Social service.
@@ -50,6 +54,10 @@ type SocialClient interface {
 	GroupPutInHandle(ctx context.Context, in *GroupPutInHandleReq, opts ...grpc.CallOption) (*GroupPutInHandleResp, error)
 	GroupList(ctx context.Context, in *GroupListReq, opts ...grpc.CallOption) (*GroupListResp, error)
 	GroupUsers(ctx context.Context, in *GroupUsersReq, opts ...grpc.CallOption) (*GroupUsersResp, error)
+	CheckGroupMember(ctx context.Context, in *CheckGroupMemberReq, opts ...grpc.CallOption) (*CheckGroupMemberResp, error)
+	ListUserGroupIDs(ctx context.Context, in *ListUserGroupIDsReq, opts ...grpc.CallOption) (*ListUserGroupIDsResp, error)
+	ListGroupMemberIDs(ctx context.Context, in *ListGroupMemberIDsReq, opts ...grpc.CallOption) (*ListGroupMemberIDsResp, error)
+	GetGroupMemberVersion(ctx context.Context, in *GetGroupMemberVersionReq, opts ...grpc.CallOption) (*GetGroupMemberVersionResp, error)
 }
 
 type socialClient struct {
@@ -170,6 +178,46 @@ func (c *socialClient) GroupUsers(ctx context.Context, in *GroupUsersReq, opts .
 	return out, nil
 }
 
+func (c *socialClient) CheckGroupMember(ctx context.Context, in *CheckGroupMemberReq, opts ...grpc.CallOption) (*CheckGroupMemberResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckGroupMemberResp)
+	err := c.cc.Invoke(ctx, Social_CheckGroupMember_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *socialClient) ListUserGroupIDs(ctx context.Context, in *ListUserGroupIDsReq, opts ...grpc.CallOption) (*ListUserGroupIDsResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListUserGroupIDsResp)
+	err := c.cc.Invoke(ctx, Social_ListUserGroupIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *socialClient) ListGroupMemberIDs(ctx context.Context, in *ListGroupMemberIDsReq, opts ...grpc.CallOption) (*ListGroupMemberIDsResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListGroupMemberIDsResp)
+	err := c.cc.Invoke(ctx, Social_ListGroupMemberIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *socialClient) GetGroupMemberVersion(ctx context.Context, in *GetGroupMemberVersionReq, opts ...grpc.CallOption) (*GetGroupMemberVersionResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetGroupMemberVersionResp)
+	err := c.cc.Invoke(ctx, Social_GetGroupMemberVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SocialServer is the server API for Social service.
 // All implementations must embed UnimplementedSocialServer
 // for forward compatibility.
@@ -188,6 +236,10 @@ type SocialServer interface {
 	GroupPutInHandle(context.Context, *GroupPutInHandleReq) (*GroupPutInHandleResp, error)
 	GroupList(context.Context, *GroupListReq) (*GroupListResp, error)
 	GroupUsers(context.Context, *GroupUsersReq) (*GroupUsersResp, error)
+	CheckGroupMember(context.Context, *CheckGroupMemberReq) (*CheckGroupMemberResp, error)
+	ListUserGroupIDs(context.Context, *ListUserGroupIDsReq) (*ListUserGroupIDsResp, error)
+	ListGroupMemberIDs(context.Context, *ListGroupMemberIDsReq) (*ListGroupMemberIDsResp, error)
+	GetGroupMemberVersion(context.Context, *GetGroupMemberVersionReq) (*GetGroupMemberVersionResp, error)
 	mustEmbedUnimplementedSocialServer()
 }
 
@@ -230,6 +282,18 @@ func (UnimplementedSocialServer) GroupList(context.Context, *GroupListReq) (*Gro
 }
 func (UnimplementedSocialServer) GroupUsers(context.Context, *GroupUsersReq) (*GroupUsersResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method GroupUsers not implemented")
+}
+func (UnimplementedSocialServer) CheckGroupMember(context.Context, *CheckGroupMemberReq) (*CheckGroupMemberResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckGroupMember not implemented")
+}
+func (UnimplementedSocialServer) ListUserGroupIDs(context.Context, *ListUserGroupIDsReq) (*ListUserGroupIDsResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUserGroupIDs not implemented")
+}
+func (UnimplementedSocialServer) ListGroupMemberIDs(context.Context, *ListGroupMemberIDsReq) (*ListGroupMemberIDsResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListGroupMemberIDs not implemented")
+}
+func (UnimplementedSocialServer) GetGroupMemberVersion(context.Context, *GetGroupMemberVersionReq) (*GetGroupMemberVersionResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetGroupMemberVersion not implemented")
 }
 func (UnimplementedSocialServer) mustEmbedUnimplementedSocialServer() {}
 func (UnimplementedSocialServer) testEmbeddedByValue()                {}
@@ -450,6 +514,78 @@ func _Social_GroupUsers_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Social_CheckGroupMember_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckGroupMemberReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SocialServer).CheckGroupMember(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Social_CheckGroupMember_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SocialServer).CheckGroupMember(ctx, req.(*CheckGroupMemberReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Social_ListUserGroupIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserGroupIDsReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SocialServer).ListUserGroupIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Social_ListUserGroupIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SocialServer).ListUserGroupIDs(ctx, req.(*ListUserGroupIDsReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Social_ListGroupMemberIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGroupMemberIDsReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SocialServer).ListGroupMemberIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Social_ListGroupMemberIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SocialServer).ListGroupMemberIDs(ctx, req.(*ListGroupMemberIDsReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Social_GetGroupMemberVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGroupMemberVersionReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SocialServer).GetGroupMemberVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Social_GetGroupMemberVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SocialServer).GetGroupMemberVersion(ctx, req.(*GetGroupMemberVersionReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Social_ServiceDesc is the grpc.ServiceDesc for Social service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -500,6 +636,22 @@ var Social_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GroupUsers",
 			Handler:    _Social_GroupUsers_Handler,
+		},
+		{
+			MethodName: "CheckGroupMember",
+			Handler:    _Social_CheckGroupMember_Handler,
+		},
+		{
+			MethodName: "ListUserGroupIDs",
+			Handler:    _Social_ListUserGroupIDs_Handler,
+		},
+		{
+			MethodName: "ListGroupMemberIDs",
+			Handler:    _Social_ListGroupMemberIDs_Handler,
+		},
+		{
+			MethodName: "GetGroupMemberVersion",
+			Handler:    _Social_GetGroupMemberVersion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

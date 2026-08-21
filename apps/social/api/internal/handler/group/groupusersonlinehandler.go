@@ -3,9 +3,9 @@ package group
 import (
 	"net/http"
 
-	"easy-chat/ccg-chat/apps/social/api/internal/logic/group"
-	"easy-chat/ccg-chat/apps/social/api/internal/svc"
-	"easy-chat/ccg-chat/apps/social/api/internal/types"
+	"ccg-chat/apps/social/api/internal/logic/group"
+	"ccg-chat/apps/social/api/internal/svc"
+	"ccg-chat/apps/social/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

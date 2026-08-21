@@ -1,22 +1,26 @@
 Name: social.rpc
-ListenOn: 0.0.0.0:10004
-ConcurrencyLimit: 100
+ListenOn: 127.0.0.1:10004
+ConcurrencyLimit: 5000
 Etcd:
   Hosts:
     - localhost:3379
   Key: social.rpc
 Mysql:
-  DataSource: root:easy-chat@tcp(localhost:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
+  DataSource: root:ccg-chat@tcp(localhost:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
 Cache:
   - Host: localhost:26379
     Type: node
-    Pass: easy-chat
+    Pass: ccg-chat
 Jwt:
   AccessSecret: 天地不仁以万物为刍狗
   AccessExpire: 604800
+MembershipKafka:
+  Brokers:
+    - 127.0.0.1:9092
+  Topic: social.group.membership.v1
 
 # Sail 配置中心：删除本段（或置空 ProjectKey）时直接使用本文件运行，
 # 不依赖配置中心；环境变量 SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 可覆盖此处取值。
 Sail:
   ETCDEndpoints: localhost:3379
-  ProjectKey: 98c6f2c2287f4c73cea3d40ae7ec3ff2
+  ProjectKey: ""

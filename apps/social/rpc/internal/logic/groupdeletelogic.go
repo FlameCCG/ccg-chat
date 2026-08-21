@@ -3,10 +3,11 @@ package logic
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
-	"easy-chat/ccg-chat/apps/social/socialmodels"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/socialmodels"
+	"ccg-chat/pkg/imcontract"
+	"ccg-chat/pkg/xerr"
 
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -71,5 +72,7 @@ func (l *GroupDeleteLogic) GroupDelete(in *social.GroupDeleteReq) (*social.Group
 	if err != nil {
 		return nil, err
 	}
+	publishMembershipEvent(l.ctx, l.svcCtx, in.GroupId, in.CreatorUid, imcontract.MembershipEventRemoved, group.MemberVersion+1)
+
 	return &social.GroupDeleteResp{}, nil
 }

@@ -2,12 +2,12 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/xerr"
 	"github.com/jinzhu/copier"
 	"github.com/pkg/errors"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -34,7 +34,15 @@ func (l *GroupUsersLogic) GroupUsers(in *social.GroupUsersReq) (*social.GroupUse
 	}
 	var respList []*social.GroupMembers
 	copier.Copy(&respList, &groupMembers)
+	group, err := l.svcCtx.GroupsModel.FindOne(l.ctx, in.GroupId)
+	if err != nil {
+		return nil, errors.Wrapf(xerr.NewDBErr(), "find group err %v req %v", err, in.GroupId)
+	}
+	memberCount, memberVersion, err := membershipState(group)
+	if err != nil {
+		return nil, errors.Wrapf(xerr.NewInternalErr(), "invalid group membership state %v", err)
+	}
 	return &social.GroupUsersResp{
-		List: respList,
+		List: respList, MemberCount: memberCount, MemberVersion: memberVersion,
 	}, nil
 }

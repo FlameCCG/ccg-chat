@@ -3,7 +3,7 @@ package logic
 import (
 	"testing"
 
-	"easy-chat/ccg-chat/pkg/constants"
+	"ccg-chat/pkg/constants"
 )
 
 func TestDecideGroupPutinAutoPass(t *testing.T) {

@@ -7,9 +7,9 @@ package server
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/logic"
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/rpc/internal/logic"
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
 )
 
 type SocialServer struct {
@@ -77,4 +77,24 @@ func (s *SocialServer) GroupList(ctx context.Context, in *social.GroupListReq) (
 func (s *SocialServer) GroupUsers(ctx context.Context, in *social.GroupUsersReq) (*social.GroupUsersResp, error) {
 	l := logic.NewGroupUsersLogic(ctx, s.svcCtx)
 	return l.GroupUsers(in)
+}
+
+func (s *SocialServer) CheckGroupMember(ctx context.Context, in *social.CheckGroupMemberReq) (*social.CheckGroupMemberResp, error) {
+	l := logic.NewCheckGroupMemberLogic(ctx, s.svcCtx)
+	return l.CheckGroupMember(in)
+}
+
+func (s *SocialServer) ListUserGroupIDs(ctx context.Context, in *social.ListUserGroupIDsReq) (*social.ListUserGroupIDsResp, error) {
+	l := logic.NewListUserGroupIDsLogic(ctx, s.svcCtx)
+	return l.ListUserGroupIDs(in)
+}
+
+func (s *SocialServer) ListGroupMemberIDs(ctx context.Context, in *social.ListGroupMemberIDsReq) (*social.ListGroupMemberIDsResp, error) {
+	l := logic.NewListGroupMemberIDsLogic(ctx, s.svcCtx)
+	return l.ListGroupMemberIDs(in)
+}
+
+func (s *SocialServer) GetGroupMemberVersion(ctx context.Context, in *social.GetGroupMemberVersionReq) (*social.GetGroupMemberVersionResp, error) {
+	l := logic.NewGetGroupMemberVersionLogic(ctx, s.svcCtx)
+	return l.GetGroupMemberVersion(in)
 }

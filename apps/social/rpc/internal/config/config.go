@@ -16,4 +16,8 @@ type Config struct {
 		AccessSecret string
 		AccessExpire int64
 	}
+	MembershipKafka struct {
+		Brokers []string
+		Topic   string
+	}
 }

@@ -3,17 +3,17 @@ package logic
 import (
 	"context"
 	"database/sql"
-	"easy-chat/ccg-chat/apps/social/socialmodels"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/xerr"
-	"github.com/pkg/errors"
-	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"time"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
-
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/socialmodels"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/imcontract"
+	"ccg-chat/pkg/xerr"
+	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
 
 type GroupPutinLogic struct {
@@ -102,17 +102,23 @@ func (l *GroupPutinLogic) GroupPutin(in *social.GroupPutinReq) (*social.GroupPut
 			Int64: int64(constants.PassHandlerResult),
 			Valid: true,
 		}
+		var memberVersion uint64
 		err = l.svcCtx.GroupRequestsModel.Trans(l.ctx, func(ctx context.Context, session sqlx.Session) error {
-			if _, err := l.svcCtx.GroupRequestsModel.Insert(ctx, session, groupReq); err != nil {
+			if _, err := l.svcCtx.GroupRequestsModel.InsertOrReset(ctx, session, groupReq); err != nil {
 				return errors.Wrapf(xerr.NewDBErr(), "insert group req err %v", err)
+			}
+			var changeErr error
+			_, memberVersion, changeErr = l.svcCtx.GroupsModel.ChangeMemberCount(ctx, session, in.GroupId, 1)
+			if changeErr != nil {
+				return errors.Wrapf(xerr.NewConflictErr("群成员已达上限"), "increment group member count err %v", changeErr)
 			}
 			groupMember := &socialmodels.GroupMembers{
 				GroupId:     in.GroupId,
 				UserId:      in.ReqId,
-				RoleLevel:   int(constants.AtLargeGroupRoleLevel),
-				OperatorUid: in.InviterUid,
+				RoleLevel:   int64(constants.AtLargeGroupRoleLevel),
+				OperatorUid: sql.NullString{String: in.InviterUid, Valid: in.InviterUid != ""},
 			}
-			if _, err := l.svcCtx.GroupMembersModel.Insert(ctx, session, groupMember); err != nil {
+			if _, err := l.svcCtx.GroupMembersModel.InsertWithSession(ctx, session, groupMember); err != nil {
 				return errors.Wrapf(xerr.NewDBErr(), "insert group member err %v", err)
 			}
 			return nil
@@ -120,6 +126,7 @@ func (l *GroupPutinLogic) GroupPutin(in *social.GroupPutinReq) (*social.GroupPut
 		if err != nil {
 			return nil, err
 		}
+		publishMembershipEvent(l.ctx, l.svcCtx, in.GroupId, in.ReqId, imcontract.MembershipEventJoined, memberVersion)
 		return &social.GroupPutinResp{GroupId: groupReq.GroupId}, nil
 	}
 
@@ -128,7 +135,7 @@ func (l *GroupPutinLogic) GroupPutin(in *social.GroupPutinReq) (*social.GroupPut
 		Int64: int64(constants.NoHandlerResult),
 		Valid: true,
 	}
-	if _, err := l.svcCtx.GroupRequestsModel.Insert(l.ctx, nil, groupReq); err != nil {
+	if _, err := l.svcCtx.GroupRequestsModel.InsertOrReset(l.ctx, nil, groupReq); err != nil {
 		return nil, errors.Wrapf(xerr.NewDBErr(), "insert group req err %v", err)
 	}
 	return &social.GroupPutinResp{}, nil

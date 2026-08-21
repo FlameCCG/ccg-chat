@@ -201,6 +201,8 @@ type Groups struct {
 	IsVerify        bool                   `protobuf:"varint,7,opt,name=isVerify,proto3" json:"isVerify,omitempty"`                      // 是否认证
 	Notification    string                 `protobuf:"bytes,8,opt,name=notification,proto3" json:"notification,omitempty"`               // 公告通知
 	NotificationUid string                 `protobuf:"bytes,9,opt,name=notificationUid,proto3" json:"notificationUid,omitempty"`
+	MemberCount     int64                  `protobuf:"varint,10,opt,name=memberCount,proto3" json:"memberCount,omitempty"`
+	MemberVersion   int64                  `protobuf:"varint,11,opt,name=memberVersion,proto3" json:"memberVersion,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -296,6 +298,20 @@ func (x *Groups) GetNotificationUid() string {
 		return x.NotificationUid
 	}
 	return ""
+}
+
+func (x *Groups) GetMemberCount() int64 {
+	if x != nil {
+		return x.MemberCount
+	}
+	return 0
+}
+
+func (x *Groups) GetMemberVersion() int64 {
+	if x != nil {
+		return x.MemberVersion
+	}
+	return 0
 }
 
 type GroupMembers struct {
@@ -1581,6 +1597,8 @@ func (x *GroupUsersReq) GetGroupId() string {
 type GroupUsersResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	List          []*GroupMembers        `protobuf:"bytes,1,rep,name=List,proto3" json:"List,omitempty"`
+	MemberVersion int64                  `protobuf:"varint,2,opt,name=memberVersion,proto3" json:"memberVersion,omitempty"`
+	MemberCount   int64                  `protobuf:"varint,3,opt,name=memberCount,proto3" json:"memberCount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1622,6 +1640,404 @@ func (x *GroupUsersResp) GetList() []*GroupMembers {
 	return nil
 }
 
+func (x *GroupUsersResp) GetMemberVersion() int64 {
+	if x != nil {
+		return x.MemberVersion
+	}
+	return 0
+}
+
+func (x *GroupUsersResp) GetMemberCount() int64 {
+	if x != nil {
+		return x.MemberCount
+	}
+	return 0
+}
+
+type CheckGroupMemberReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=groupId,proto3" json:"groupId,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=userId,proto3" json:"userId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckGroupMemberReq) Reset() {
+	*x = CheckGroupMemberReq{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckGroupMemberReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckGroupMemberReq) ProtoMessage() {}
+
+func (x *CheckGroupMemberReq) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckGroupMemberReq.ProtoReflect.Descriptor instead.
+func (*CheckGroupMemberReq) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *CheckGroupMemberReq) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+func (x *CheckGroupMemberReq) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type CheckGroupMemberResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IsMember      bool                   `protobuf:"varint,1,opt,name=isMember,proto3" json:"isMember,omitempty"`
+	MemberVersion int64                  `protobuf:"varint,2,opt,name=memberVersion,proto3" json:"memberVersion,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckGroupMemberResp) Reset() {
+	*x = CheckGroupMemberResp{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckGroupMemberResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckGroupMemberResp) ProtoMessage() {}
+
+func (x *CheckGroupMemberResp) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckGroupMemberResp.ProtoReflect.Descriptor instead.
+func (*CheckGroupMemberResp) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *CheckGroupMemberResp) GetIsMember() bool {
+	if x != nil {
+		return x.IsMember
+	}
+	return false
+}
+
+func (x *CheckGroupMemberResp) GetMemberVersion() int64 {
+	if x != nil {
+		return x.MemberVersion
+	}
+	return 0
+}
+
+type ListUserGroupIDsReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserGroupIDsReq) Reset() {
+	*x = ListUserGroupIDsReq{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserGroupIDsReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserGroupIDsReq) ProtoMessage() {}
+
+func (x *ListUserGroupIDsReq) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserGroupIDsReq.ProtoReflect.Descriptor instead.
+func (*ListUserGroupIDsReq) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ListUserGroupIDsReq) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type ListUserGroupIDsResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupIds      []string               `protobuf:"bytes,1,rep,name=groupIds,proto3" json:"groupIds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserGroupIDsResp) Reset() {
+	*x = ListUserGroupIDsResp{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserGroupIDsResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserGroupIDsResp) ProtoMessage() {}
+
+func (x *ListUserGroupIDsResp) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserGroupIDsResp.ProtoReflect.Descriptor instead.
+func (*ListUserGroupIDsResp) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ListUserGroupIDsResp) GetGroupIds() []string {
+	if x != nil {
+		return x.GroupIds
+	}
+	return nil
+}
+
+type ListGroupMemberIDsReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=groupId,proto3" json:"groupId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListGroupMemberIDsReq) Reset() {
+	*x = ListGroupMemberIDsReq{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListGroupMemberIDsReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListGroupMemberIDsReq) ProtoMessage() {}
+
+func (x *ListGroupMemberIDsReq) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListGroupMemberIDsReq.ProtoReflect.Descriptor instead.
+func (*ListGroupMemberIDsReq) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ListGroupMemberIDsReq) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+type ListGroupMemberIDsResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserIds       []string               `protobuf:"bytes,1,rep,name=userIds,proto3" json:"userIds,omitempty"`
+	MemberVersion int64                  `protobuf:"varint,2,opt,name=memberVersion,proto3" json:"memberVersion,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListGroupMemberIDsResp) Reset() {
+	*x = ListGroupMemberIDsResp{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListGroupMemberIDsResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListGroupMemberIDsResp) ProtoMessage() {}
+
+func (x *ListGroupMemberIDsResp) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListGroupMemberIDsResp.ProtoReflect.Descriptor instead.
+func (*ListGroupMemberIDsResp) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ListGroupMemberIDsResp) GetUserIds() []string {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
+func (x *ListGroupMemberIDsResp) GetMemberVersion() int64 {
+	if x != nil {
+		return x.MemberVersion
+	}
+	return 0
+}
+
+type GetGroupMemberVersionReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=groupId,proto3" json:"groupId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGroupMemberVersionReq) Reset() {
+	*x = GetGroupMemberVersionReq{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGroupMemberVersionReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGroupMemberVersionReq) ProtoMessage() {}
+
+func (x *GetGroupMemberVersionReq) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGroupMemberVersionReq.ProtoReflect.Descriptor instead.
+func (*GetGroupMemberVersionReq) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *GetGroupMemberVersionReq) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+type GetGroupMemberVersionResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MemberVersion int64                  `protobuf:"varint,1,opt,name=memberVersion,proto3" json:"memberVersion,omitempty"`
+	MemberCount   int64                  `protobuf:"varint,2,opt,name=memberCount,proto3" json:"memberCount,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGroupMemberVersionResp) Reset() {
+	*x = GetGroupMemberVersionResp{}
+	mi := &file_apps_social_rpc_social_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGroupMemberVersionResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGroupMemberVersionResp) ProtoMessage() {}
+
+func (x *GetGroupMemberVersionResp) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_social_rpc_social_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGroupMemberVersionResp.ProtoReflect.Descriptor instead.
+func (*GetGroupMemberVersionResp) Descriptor() ([]byte, []int) {
+	return file_apps_social_rpc_social_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *GetGroupMemberVersionResp) GetMemberVersion() int64 {
+	if x != nil {
+		return x.MemberVersion
+	}
+	return 0
+}
+
+func (x *GetGroupMemberVersionResp) GetMemberCount() int64 {
+	if x != nil {
+		return x.MemberCount
+	}
+	return 0
+}
+
 var File_apps_social_rpc_social_proto protoreflect.FileDescriptor
 
 const file_apps_social_rpc_social_proto_rawDesc = "" +
@@ -1640,7 +2056,7 @@ const file_apps_social_rpc_social_proto_rawDesc = "" +
 	"\x06reqUid\x18\x03 \x01(\tR\x06reqUid\x12\x16\n" +
 	"\x06reqMsg\x18\x04 \x01(\tR\x06reqMsg\x12\x18\n" +
 	"\areqTime\x18\x05 \x01(\x03R\areqTime\x12\"\n" +
-	"\fhandleResult\x18\x06 \x01(\x05R\fhandleResult\"\x81\x02\n" +
+	"\fhandleResult\x18\x06 \x01(\x05R\fhandleResult\"\xc9\x02\n" +
 	"\x06Groups\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1651,7 +2067,10 @@ const file_apps_social_rpc_social_proto_rawDesc = "" +
 	"\tgroupType\x18\x06 \x01(\x05R\tgroupType\x12\x1a\n" +
 	"\bisVerify\x18\a \x01(\bR\bisVerify\x12\"\n" +
 	"\fnotification\x18\b \x01(\tR\fnotification\x12(\n" +
-	"\x0fnotificationUid\x18\t \x01(\tR\x0fnotificationUid\"\xec\x01\n" +
+	"\x0fnotificationUid\x18\t \x01(\tR\x0fnotificationUid\x12 \n" +
+	"\vmemberCount\x18\n" +
+	" \x01(\x03R\vmemberCount\x12$\n" +
+	"\rmemberVersion\x18\v \x01(\x03R\rmemberVersion\"\xec\x01\n" +
 	"\fGroupMembers\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x18\n" +
 	"\agroupId\x18\x02 \x01(\tR\agroupId\x12\x16\n" +
@@ -1748,9 +2167,31 @@ const file_apps_social_rpc_social_proto_rawDesc = "" +
 	"\rGroupListResp\x12\"\n" +
 	"\x04list\x18\x01 \x03(\v2\x0e.social.GroupsR\x04list\")\n" +
 	"\rGroupUsersReq\x12\x18\n" +
-	"\agroupId\x18\x01 \x01(\tR\agroupId\":\n" +
+	"\agroupId\x18\x01 \x01(\tR\agroupId\"\x82\x01\n" +
 	"\x0eGroupUsersResp\x12(\n" +
-	"\x04List\x18\x01 \x03(\v2\x14.social.GroupMembersR\x04List2\xef\x05\n" +
+	"\x04List\x18\x01 \x03(\v2\x14.social.GroupMembersR\x04List\x12$\n" +
+	"\rmemberVersion\x18\x02 \x01(\x03R\rmemberVersion\x12 \n" +
+	"\vmemberCount\x18\x03 \x01(\x03R\vmemberCount\"G\n" +
+	"\x13CheckGroupMemberReq\x12\x18\n" +
+	"\agroupId\x18\x01 \x01(\tR\agroupId\x12\x16\n" +
+	"\x06userId\x18\x02 \x01(\tR\x06userId\"X\n" +
+	"\x14CheckGroupMemberResp\x12\x1a\n" +
+	"\bisMember\x18\x01 \x01(\bR\bisMember\x12$\n" +
+	"\rmemberVersion\x18\x02 \x01(\x03R\rmemberVersion\"-\n" +
+	"\x13ListUserGroupIDsReq\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\"2\n" +
+	"\x14ListUserGroupIDsResp\x12\x1a\n" +
+	"\bgroupIds\x18\x01 \x03(\tR\bgroupIds\"1\n" +
+	"\x15ListGroupMemberIDsReq\x12\x18\n" +
+	"\agroupId\x18\x01 \x01(\tR\agroupId\"X\n" +
+	"\x16ListGroupMemberIDsResp\x12\x18\n" +
+	"\auserIds\x18\x01 \x03(\tR\auserIds\x12$\n" +
+	"\rmemberVersion\x18\x02 \x01(\x03R\rmemberVersion\"4\n" +
+	"\x18GetGroupMemberVersionReq\x12\x18\n" +
+	"\agroupId\x18\x01 \x01(\tR\agroupId\"c\n" +
+	"\x19GetGroupMemberVersionResp\x12$\n" +
+	"\rmemberVersion\x18\x01 \x01(\x03R\rmemberVersion\x12 \n" +
+	"\vmemberCount\x18\x02 \x01(\x03R\vmemberCount2\xc0\b\n" +
 	"\x06social\x12>\n" +
 	"\vFriendPutIn\x12\x16.social.FriendPutInReq\x1a\x17.social.FriendPutInResp\x12P\n" +
 	"\x11FriendPutInHandle\x12\x1c.social.FriendPutInHandleReq\x1a\x1d.social.FriendPutInHandleResp\x12J\n" +
@@ -1765,7 +2206,11 @@ const file_apps_social_rpc_social_proto_rawDesc = "" +
 	"\x10GroupPutInHandle\x12\x1b.social.GroupPutInHandleReq\x1a\x1c.social.GroupPutInHandleResp\x128\n" +
 	"\tGroupList\x12\x14.social.GroupListReq\x1a\x15.social.GroupListResp\x12;\n" +
 	"\n" +
-	"GroupUsers\x12\x15.social.GroupUsersReq\x1a\x16.social.GroupUsersRespB\n" +
+	"GroupUsers\x12\x15.social.GroupUsersReq\x1a\x16.social.GroupUsersResp\x12M\n" +
+	"\x10CheckGroupMember\x12\x1b.social.CheckGroupMemberReq\x1a\x1c.social.CheckGroupMemberResp\x12M\n" +
+	"\x10ListUserGroupIDs\x12\x1b.social.ListUserGroupIDsReq\x1a\x1c.social.ListUserGroupIDsResp\x12S\n" +
+	"\x12ListGroupMemberIDs\x12\x1d.social.ListGroupMemberIDsReq\x1a\x1e.social.ListGroupMemberIDsResp\x12\\\n" +
+	"\x15GetGroupMemberVersion\x12 .social.GetGroupMemberVersionReq\x1a!.social.GetGroupMemberVersionRespB\n" +
 	"Z\b./socialb\x06proto3"
 
 var (
@@ -1780,35 +2225,43 @@ func file_apps_social_rpc_social_proto_rawDescGZIP() []byte {
 	return file_apps_social_rpc_social_proto_rawDescData
 }
 
-var file_apps_social_rpc_social_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_apps_social_rpc_social_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_apps_social_rpc_social_proto_goTypes = []any{
-	(*Friends)(nil),               // 0: social.Friends
-	(*FriendRequests)(nil),        // 1: social.FriendRequests
-	(*Groups)(nil),                // 2: social.Groups
-	(*GroupMembers)(nil),          // 3: social.GroupMembers
-	(*GroupRequests)(nil),         // 4: social.GroupRequests
-	(*FriendPutInReq)(nil),        // 5: social.FriendPutInReq
-	(*FriendPutInResp)(nil),       // 6: social.FriendPutInResp
-	(*FriendPutInHandleReq)(nil),  // 7: social.FriendPutInHandleReq
-	(*FriendPutInHandleResp)(nil), // 8: social.FriendPutInHandleResp
-	(*FriendPutInListReq)(nil),    // 9: social.FriendPutInListReq
-	(*FriendPutInListResp)(nil),   // 10: social.FriendPutInListResp
-	(*FriendListReq)(nil),         // 11: social.FriendListReq
-	(*FriendListResp)(nil),        // 12: social.FriendListResp
-	(*GroupCreateReq)(nil),        // 13: social.GroupCreateReq
-	(*GroupCreateResp)(nil),       // 14: social.GroupCreateResp
-	(*GroupDeleteReq)(nil),        // 15: social.GroupDeleteReq
-	(*GroupDeleteResp)(nil),       // 16: social.GroupDeleteResp
-	(*GroupPutinReq)(nil),         // 17: social.GroupPutinReq
-	(*GroupPutinResp)(nil),        // 18: social.GroupPutinResp
-	(*GroupPutinListReq)(nil),     // 19: social.GroupPutinListReq
-	(*GroupPutinListResp)(nil),    // 20: social.GroupPutinListResp
-	(*GroupPutInHandleReq)(nil),   // 21: social.GroupPutInHandleReq
-	(*GroupPutInHandleResp)(nil),  // 22: social.GroupPutInHandleResp
-	(*GroupListReq)(nil),          // 23: social.GroupListReq
-	(*GroupListResp)(nil),         // 24: social.GroupListResp
-	(*GroupUsersReq)(nil),         // 25: social.GroupUsersReq
-	(*GroupUsersResp)(nil),        // 26: social.GroupUsersResp
+	(*Friends)(nil),                   // 0: social.Friends
+	(*FriendRequests)(nil),            // 1: social.FriendRequests
+	(*Groups)(nil),                    // 2: social.Groups
+	(*GroupMembers)(nil),              // 3: social.GroupMembers
+	(*GroupRequests)(nil),             // 4: social.GroupRequests
+	(*FriendPutInReq)(nil),            // 5: social.FriendPutInReq
+	(*FriendPutInResp)(nil),           // 6: social.FriendPutInResp
+	(*FriendPutInHandleReq)(nil),      // 7: social.FriendPutInHandleReq
+	(*FriendPutInHandleResp)(nil),     // 8: social.FriendPutInHandleResp
+	(*FriendPutInListReq)(nil),        // 9: social.FriendPutInListReq
+	(*FriendPutInListResp)(nil),       // 10: social.FriendPutInListResp
+	(*FriendListReq)(nil),             // 11: social.FriendListReq
+	(*FriendListResp)(nil),            // 12: social.FriendListResp
+	(*GroupCreateReq)(nil),            // 13: social.GroupCreateReq
+	(*GroupCreateResp)(nil),           // 14: social.GroupCreateResp
+	(*GroupDeleteReq)(nil),            // 15: social.GroupDeleteReq
+	(*GroupDeleteResp)(nil),           // 16: social.GroupDeleteResp
+	(*GroupPutinReq)(nil),             // 17: social.GroupPutinReq
+	(*GroupPutinResp)(nil),            // 18: social.GroupPutinResp
+	(*GroupPutinListReq)(nil),         // 19: social.GroupPutinListReq
+	(*GroupPutinListResp)(nil),        // 20: social.GroupPutinListResp
+	(*GroupPutInHandleReq)(nil),       // 21: social.GroupPutInHandleReq
+	(*GroupPutInHandleResp)(nil),      // 22: social.GroupPutInHandleResp
+	(*GroupListReq)(nil),              // 23: social.GroupListReq
+	(*GroupListResp)(nil),             // 24: social.GroupListResp
+	(*GroupUsersReq)(nil),             // 25: social.GroupUsersReq
+	(*GroupUsersResp)(nil),            // 26: social.GroupUsersResp
+	(*CheckGroupMemberReq)(nil),       // 27: social.CheckGroupMemberReq
+	(*CheckGroupMemberResp)(nil),      // 28: social.CheckGroupMemberResp
+	(*ListUserGroupIDsReq)(nil),       // 29: social.ListUserGroupIDsReq
+	(*ListUserGroupIDsResp)(nil),      // 30: social.ListUserGroupIDsResp
+	(*ListGroupMemberIDsReq)(nil),     // 31: social.ListGroupMemberIDsReq
+	(*ListGroupMemberIDsResp)(nil),    // 32: social.ListGroupMemberIDsResp
+	(*GetGroupMemberVersionReq)(nil),  // 33: social.GetGroupMemberVersionReq
+	(*GetGroupMemberVersionResp)(nil), // 34: social.GetGroupMemberVersionResp
 }
 var file_apps_social_rpc_social_proto_depIdxs = []int32{
 	1,  // 0: social.FriendPutInListResp.list:type_name -> social.FriendRequests
@@ -1827,19 +2280,27 @@ var file_apps_social_rpc_social_proto_depIdxs = []int32{
 	21, // 13: social.social.GroupPutInHandle:input_type -> social.GroupPutInHandleReq
 	23, // 14: social.social.GroupList:input_type -> social.GroupListReq
 	25, // 15: social.social.GroupUsers:input_type -> social.GroupUsersReq
-	6,  // 16: social.social.FriendPutIn:output_type -> social.FriendPutInResp
-	8,  // 17: social.social.FriendPutInHandle:output_type -> social.FriendPutInHandleResp
-	10, // 18: social.social.FriendPutInList:output_type -> social.FriendPutInListResp
-	12, // 19: social.social.FriendList:output_type -> social.FriendListResp
-	14, // 20: social.social.GroupCreate:output_type -> social.GroupCreateResp
-	16, // 21: social.social.GroupDelete:output_type -> social.GroupDeleteResp
-	18, // 22: social.social.GroupPutin:output_type -> social.GroupPutinResp
-	20, // 23: social.social.GroupPutinList:output_type -> social.GroupPutinListResp
-	22, // 24: social.social.GroupPutInHandle:output_type -> social.GroupPutInHandleResp
-	24, // 25: social.social.GroupList:output_type -> social.GroupListResp
-	26, // 26: social.social.GroupUsers:output_type -> social.GroupUsersResp
-	16, // [16:27] is the sub-list for method output_type
-	5,  // [5:16] is the sub-list for method input_type
+	27, // 16: social.social.CheckGroupMember:input_type -> social.CheckGroupMemberReq
+	29, // 17: social.social.ListUserGroupIDs:input_type -> social.ListUserGroupIDsReq
+	31, // 18: social.social.ListGroupMemberIDs:input_type -> social.ListGroupMemberIDsReq
+	33, // 19: social.social.GetGroupMemberVersion:input_type -> social.GetGroupMemberVersionReq
+	6,  // 20: social.social.FriendPutIn:output_type -> social.FriendPutInResp
+	8,  // 21: social.social.FriendPutInHandle:output_type -> social.FriendPutInHandleResp
+	10, // 22: social.social.FriendPutInList:output_type -> social.FriendPutInListResp
+	12, // 23: social.social.FriendList:output_type -> social.FriendListResp
+	14, // 24: social.social.GroupCreate:output_type -> social.GroupCreateResp
+	16, // 25: social.social.GroupDelete:output_type -> social.GroupDeleteResp
+	18, // 26: social.social.GroupPutin:output_type -> social.GroupPutinResp
+	20, // 27: social.social.GroupPutinList:output_type -> social.GroupPutinListResp
+	22, // 28: social.social.GroupPutInHandle:output_type -> social.GroupPutInHandleResp
+	24, // 29: social.social.GroupList:output_type -> social.GroupListResp
+	26, // 30: social.social.GroupUsers:output_type -> social.GroupUsersResp
+	28, // 31: social.social.CheckGroupMember:output_type -> social.CheckGroupMemberResp
+	30, // 32: social.social.ListUserGroupIDs:output_type -> social.ListUserGroupIDsResp
+	32, // 33: social.social.ListGroupMemberIDs:output_type -> social.ListGroupMemberIDsResp
+	34, // 34: social.social.GetGroupMemberVersion:output_type -> social.GetGroupMemberVersionResp
+	20, // [20:35] is the sub-list for method output_type
+	5,  // [5:20] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -1856,7 +2317,7 @@ func file_apps_social_rpc_social_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apps_social_rpc_social_proto_rawDesc), len(file_apps_social_rpc_social_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   27,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

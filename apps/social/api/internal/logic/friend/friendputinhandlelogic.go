@@ -2,10 +2,10 @@ package friend
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/social/api/internal/svc"
-	"easy-chat/ccg-chat/apps/social/api/internal/types"
-	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/apps/social/api/internal/svc"
+	"ccg-chat/apps/social/api/internal/types"
+	"ccg-chat/apps/social/rpc/socialclient"
+	"ccg-chat/pkg/ctxdata"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

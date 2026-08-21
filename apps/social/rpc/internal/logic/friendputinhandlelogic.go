@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"time"
 
-	"easy-chat/ccg-chat/apps/social/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/social/rpc/social"
-	"easy-chat/ccg-chat/apps/social/socialmodels"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/social/rpc/internal/svc"
+	"ccg-chat/apps/social/rpc/social"
+	"ccg-chat/apps/social/socialmodels"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/xerr"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 
