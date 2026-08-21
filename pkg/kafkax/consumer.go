@@ -174,6 +174,23 @@ func (c *Consumer) Run(ctx context.Context) error {
 }
 
 func (c *Consumer) runReaderWorker(ctx context.Context, reader *kafka.Reader) {
+	statsTicker := time.NewTicker(2 * time.Second)
+	defer statsTicker.Stop()
+
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-statsTicker.C:
+				stats := reader.Stats()
+				if stats.Topic != "" {
+					kafkaPartitionLag.Set(float64(stats.Lag), c.config.GroupID, stats.Topic, stats.Partition)
+				}
+			}
+		}
+	}()
+
 	for ctx.Err() == nil {
 		msg, err := reader.ReadMessage(ctx)
 		if err != nil {
