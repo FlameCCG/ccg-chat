@@ -13,7 +13,7 @@ const (
 	REDIS_ONLINE_USER_KEY_PREFIX = "online:user:"
 	// REDIS_ONLINE_USER_TTL_SECONDS is refreshed on WS activity and is
 	// slightly larger than the maximum WS idle period.
-	REDIS_ONLINE_USER_TTL_SECONDS = 15 * 60
+	REDIS_ONLINE_USER_TTL_SECONDS = 90
 
 	// SYSTEM_ROOT_TOKEN_EXPIRE_SECONDS 系统推送令牌（root）的有效期。
 	// user rpc 周期性重铸该令牌并写入 Redis（Redis TTL 与之对齐），

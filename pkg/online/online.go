@@ -10,10 +10,30 @@ package online
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
-	"easy-chat/ccg-chat/pkg/constants"
+	"ccg-chat/pkg/constants"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+)
+
+const (
+	sessionSeparator     = "|"
+	refreshSessionScript = `
+local current = redis.call('GET', KEYS[1])
+if not current then return 0 end
+local separator = string.find(current, '|', 1, true)
+if not separator then return 0 end
+if string.sub(current, 1, separator - 1) ~= ARGV[1] then return 0 end
+redis.call('SETEX', KEYS[1], ARGV[3], ARGV[2])
+return 1`
+	removeSessionScript = `
+local current = redis.call('GET', KEYS[1])
+if not current then return 0 end
+local separator = string.find(current, '|', 1, true)
+if not separator then return 0 end
+if string.sub(current, 1, separator - 1) ~= ARGV[1] then return 0 end
+return redis.call('DEL', KEYS[1])`
 )
 
 // Key 返回 uid 的在线状态键。
@@ -25,12 +45,36 @@ func Key(uid string) string {
 // 连接建立与活跃刷新都调用它，因此网络抖动重连后键会被重建，
 // 不会出现"重连即永久离线"。
 func Mark(ctx context.Context, r *redis.Redis, uid string, at time.Time) error {
-	return r.SetexCtx(ctx, Key(uid), strconv.FormatInt(at.Unix(), 10), int(constants.REDIS_ONLINE_USER_TTL_SECONDS))
+	return MarkSession(ctx, r, uid, "legacy", at)
+}
+
+func MarkSession(ctx context.Context, r *redis.Redis, uid, sessionID string, at time.Time) error {
+	if uid == "" || sessionID == "" {
+		return nil
+	}
+	return r.SetexCtx(ctx, Key(uid), sessionValue(sessionID, at), int(constants.REDIS_ONLINE_USER_TTL_SECONDS))
+}
+
+func RefreshSession(ctx context.Context, r *redis.Redis, uid, sessionID string, at time.Time) error {
+	if uid == "" || sessionID == "" {
+		return nil
+	}
+	_, err := r.EvalCtx(ctx, refreshSessionScript, []string{Key(uid)}, sessionID,
+		sessionValue(sessionID, at), int(constants.REDIS_ONLINE_USER_TTL_SECONDS))
+	return err
 }
 
 // Remove 将 uid 标记为离线。
 func Remove(ctx context.Context, r *redis.Redis, uid string) error {
 	_, err := r.DelCtx(ctx, Key(uid))
+	return err
+}
+
+func RemoveSession(ctx context.Context, r *redis.Redis, uid, sessionID string) error {
+	if uid == "" || sessionID == "" {
+		return nil
+	}
+	_, err := r.EvalCtx(ctx, removeSessionScript, []string{Key(uid)}, sessionID)
 	return err
 }
 
@@ -67,9 +111,16 @@ func OnlineMap(ctx context.Context, r *redis.Redis, uids []string) (map[string]b
 // IsOnline 判定键值（活跃时间戳）是否仍在有效期内。
 // 解析失败（历史版本存的是 token 明文等）一律按离线处理。
 func IsOnline(value string) bool {
+	if separator := strings.Index(value, sessionSeparator); separator >= 0 {
+		value = value[separator+1:]
+	}
 	ts, err := strconv.ParseInt(value, 10, 64)
 	if err != nil || ts <= 0 {
 		return false
 	}
 	return time.Since(time.Unix(ts, 0)) < constants.REDIS_ONLINE_USER_TTL_SECONDS*time.Second
+}
+
+func sessionValue(sessionID string, at time.Time) string {
+	return sessionID + sessionSeparator + strconv.FormatInt(at.Unix(), 10)
 }
