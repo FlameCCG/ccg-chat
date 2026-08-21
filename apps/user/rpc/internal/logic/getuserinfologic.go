@@ -2,9 +2,9 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/user/models"
-	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/user/rpc/user"
+	"ccg-chat/apps/user/models"
+	"ccg-chat/apps/user/rpc/internal/svc"
+	"ccg-chat/apps/user/rpc/user"
 	"errors"
 	"github.com/jinzhu/copier"
 	"github.com/zeromicro/go-zero/core/logx"

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strconv"
 
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/xerr"
 	xerrors "github.com/zeromicro/x/errors"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -42,7 +42,6 @@ func ToStatusError(err error) error {
 		}
 		return grpcStatus.Err()
 	}
-
 	if grpcStatus, ok := status.FromError(err); ok {
 		return grpcStatus.Err()
 	}

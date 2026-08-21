@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"easy-chat/ccg-chat/pkg/grpcx"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/grpcx"
+	"ccg-chat/pkg/xerr"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

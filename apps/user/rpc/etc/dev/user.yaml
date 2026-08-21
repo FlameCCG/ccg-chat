@@ -1,22 +1,22 @@
 Name: user.rpc
-ListenOn: 0.0.0.0:10006
+ListenOn: 127.0.0.1:10006
 Etcd:
   Hosts:
     - localhost:3379
   Key: user.rpc
 
 Mysql:
-  DataSource: root:easy-chat@tcp(localhost:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
+  DataSource: root:ccg-chat@tcp(localhost:13306)/ccg-chat?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai
 
 Redisx:
   Host: localhost:26379
   Type: node
-  Pass: easy-chat
+  Pass: ccg-chat
 
 Cache:
   - Host: localhost:26379
     Type: node
-    Pass: easy-chat
+    Pass: ccg-chat
 
 Jwt:
   AccessSecret: 天地不仁以万物为刍狗
@@ -26,4 +26,4 @@ Jwt:
 # 不依赖配置中心；环境变量 SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 可覆盖此处取值。
 Sail:
   ETCDEndpoints: localhost:3379
-  ProjectKey: 98c6f2c2287f4c73cea3d40ae7ec3ff2
+  ProjectKey: ""

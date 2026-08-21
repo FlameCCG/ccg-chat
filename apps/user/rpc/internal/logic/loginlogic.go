@@ -2,12 +2,12 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/user/models"
-	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/user/rpc/user"
-	"easy-chat/ccg-chat/pkg/ctxdata"
-	"easy-chat/ccg-chat/pkg/encrypt"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/user/models"
+	"ccg-chat/apps/user/rpc/internal/svc"
+	"ccg-chat/apps/user/rpc/user"
+	"ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/encrypt"
+	"ccg-chat/pkg/xerr"
 	"errors"
 	pkgErr "github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"

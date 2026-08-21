@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"easy-chat/ccg-chat/pkg/ctxdata"
-	"easy-chat/ccg-chat/pkg/interceptor"
+	"ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/interceptor"
 )
 
 type memoryIdempotencyRecord struct {

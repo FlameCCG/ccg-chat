@@ -12,10 +12,10 @@ import (
 	"net/http"
 	"time"
 
-	"easy-chat/ccg-chat/pkg/ctxdata"
-	"easy-chat/ccg-chat/pkg/interceptor"
-	"easy-chat/ccg-chat/pkg/resultx"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/interceptor"
+	"ccg-chat/pkg/resultx"
+	"ccg-chat/pkg/xerr"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 

@@ -3,18 +3,18 @@ package logic
 import (
 	"context"
 	"database/sql"
-	"easy-chat/ccg-chat/apps/user/models"
-	"easy-chat/ccg-chat/pkg/ctxdata"
-	"easy-chat/ccg-chat/pkg/encrypt"
-	"easy-chat/ccg-chat/pkg/wuid"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/user/models"
+	"ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/encrypt"
+	"ccg-chat/pkg/wuid"
+	"ccg-chat/pkg/xerr"
 	"errors"
 	"github.com/go-sql-driver/mysql"
 	pkgErr "github.com/pkg/errors"
 	"time"
 
-	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/user/rpc/user"
+	"ccg-chat/apps/user/rpc/internal/svc"
+	"ccg-chat/apps/user/rpc/user"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

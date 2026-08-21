@@ -5,9 +5,9 @@ import (
 	"regexp"
 	"strings"
 
-	"easy-chat/ccg-chat/apps/user/api/internal/svc"
-	"easy-chat/ccg-chat/apps/user/api/internal/types"
-	"easy-chat/ccg-chat/apps/user/rpc/userclient"
+	"ccg-chat/apps/user/api/internal/svc"
+	"ccg-chat/apps/user/api/internal/types"
+	"ccg-chat/apps/user/rpc/userclient"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

@@ -1,4 +1,4 @@
-module easy-chat/ccg-chat
+module ccg-chat
 
 go 1.25.0
 

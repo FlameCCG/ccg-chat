@@ -4,7 +4,7 @@ package rpcserver
 import (
 	"context"
 
-	"easy-chat/ccg-chat/pkg/grpcx"
+	"ccg-chat/pkg/grpcx"
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

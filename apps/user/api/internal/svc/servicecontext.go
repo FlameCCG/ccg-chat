@@ -1,8 +1,8 @@
 package svc
 
 import (
-	"easy-chat/ccg-chat/apps/user/api/internal/config"
-	"easy-chat/ccg-chat/apps/user/rpc/userclient"
+	"ccg-chat/apps/user/api/internal/config"
+	"ccg-chat/apps/user/rpc/userclient"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"

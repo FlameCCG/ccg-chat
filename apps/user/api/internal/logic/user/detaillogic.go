@@ -2,10 +2,10 @@ package user
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/user/api/internal/svc"
-	"easy-chat/ccg-chat/apps/user/api/internal/types"
-	"easy-chat/ccg-chat/apps/user/rpc/user"
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/apps/user/api/internal/svc"
+	"ccg-chat/apps/user/api/internal/types"
+	"ccg-chat/apps/user/rpc/user"
+	"ccg-chat/pkg/ctxdata"
 	"github.com/jinzhu/copier"
 
 	"github.com/zeromicro/go-zero/core/logx"

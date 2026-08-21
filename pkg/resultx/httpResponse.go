@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"easy-chat/ccg-chat/pkg/grpcx"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/grpcx"
+	"ccg-chat/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	xerrors "github.com/zeromicro/x/errors"

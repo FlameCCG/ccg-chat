@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"sync"
 
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/ctxdata"
 	"github.com/zeromicro/go-zero/core/limit"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"

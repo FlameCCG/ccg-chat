@@ -1,10 +1,10 @@
 package svc
 
 import (
-	"easy-chat/ccg-chat/apps/user/models"
-	"easy-chat/ccg-chat/apps/user/rpc/internal/config"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/apps/user/models"
+	"ccg-chat/apps/user/rpc/internal/config"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/ctxdata"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"time"

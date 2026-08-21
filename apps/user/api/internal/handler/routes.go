@@ -6,8 +6,8 @@ package handler
 import (
 	"net/http"
 
-	user "easy-chat/ccg-chat/apps/user/api/internal/handler/user"
-	"easy-chat/ccg-chat/apps/user/api/internal/svc"
+	user "ccg-chat/apps/user/api/internal/handler/user"
+	"ccg-chat/apps/user/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
 )

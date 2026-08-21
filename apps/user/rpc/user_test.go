@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
+	"ccg-chat/apps/user/rpc/internal/svc"
 )
 
 func TestStartRootTokenRenewalStops(t *testing.T) {

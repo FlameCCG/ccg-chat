@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/ctxdata"
 )
 
 func TestBucketKeySeparatesUsersAndRoutes(t *testing.T) {

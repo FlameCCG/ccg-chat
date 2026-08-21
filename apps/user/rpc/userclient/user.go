@@ -7,7 +7,7 @@ package userclient
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/user/rpc/user"
+	"ccg-chat/apps/user/rpc/user"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"

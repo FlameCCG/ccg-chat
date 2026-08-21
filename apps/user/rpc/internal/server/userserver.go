@@ -7,9 +7,9 @@ package server
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/user/rpc/internal/logic"
-	"easy-chat/ccg-chat/apps/user/rpc/internal/svc"
-	"easy-chat/ccg-chat/apps/user/rpc/user"
+	"ccg-chat/apps/user/rpc/internal/logic"
+	"ccg-chat/apps/user/rpc/internal/svc"
+	"ccg-chat/apps/user/rpc/user"
 )
 
 type UserServer struct {

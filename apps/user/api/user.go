@@ -3,11 +3,11 @@ package main
 import (
 	"flag"
 
-	"easy-chat/ccg-chat/apps/user/api/internal/config"
-	"easy-chat/ccg-chat/apps/user/api/internal/handler"
-	"easy-chat/ccg-chat/apps/user/api/internal/svc"
-	"easy-chat/ccg-chat/pkg/configserver"
-	"easy-chat/ccg-chat/pkg/resultx"
+	"ccg-chat/apps/user/api/internal/config"
+	"ccg-chat/apps/user/api/internal/handler"
+	"ccg-chat/apps/user/api/internal/svc"
+	"ccg-chat/pkg/configserver"
+	"ccg-chat/pkg/resultx"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/rest"

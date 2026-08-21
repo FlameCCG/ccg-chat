@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/pkg/xerr"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

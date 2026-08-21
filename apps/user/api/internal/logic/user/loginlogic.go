@@ -4,14 +4,14 @@ import (
 	"context"
 	"time"
 
-	"easy-chat/ccg-chat/apps/user/rpc/user"
-	"easy-chat/ccg-chat/pkg/online"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/user/rpc/user"
+	"ccg-chat/pkg/online"
+	"ccg-chat/pkg/xerr"
 	"github.com/jinzhu/copier"
 	pkgErr "github.com/pkg/errors"
 
-	"easy-chat/ccg-chat/apps/user/api/internal/svc"
-	"easy-chat/ccg-chat/apps/user/api/internal/types"
+	"ccg-chat/apps/user/api/internal/svc"
+	"ccg-chat/apps/user/api/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
