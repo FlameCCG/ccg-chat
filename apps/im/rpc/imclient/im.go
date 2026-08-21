@@ -7,7 +7,7 @@ package imclient
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/im/rpc/im"
+	"ccg-chat/apps/im/rpc/im"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -18,12 +18,12 @@ type (
 	Conversation                = im.Conversation
 	CreateGroupConversationReq  = im.CreateGroupConversationReq
 	CreateGroupConversationResp = im.CreateGroupConversationResp
+	GetChatLogReadDetailsReq    = im.GetChatLogReadDetailsReq
+	GetChatLogReadDetailsResp   = im.GetChatLogReadDetailsResp
 	GetChatLogReq               = im.GetChatLogReq
 	GetChatLogResp              = im.GetChatLogResp
 	GetConversationsReq         = im.GetConversationsReq
 	GetConversationsResp        = im.GetConversationsResp
-	PutConversationsReq         = im.PutConversationsReq
-	PutConversationsResp        = im.PutConversationsResp
 	SetUpUserConversationReq    = im.SetUpUserConversationReq
 	SetUpUserConversationResp   = im.SetUpUserConversationResp
 
@@ -34,8 +34,7 @@ type (
 		SetUpUserConversation(ctx context.Context, in *SetUpUserConversationReq, opts ...grpc.CallOption) (*SetUpUserConversationResp, error)
 		// 获取会话
 		GetConversations(ctx context.Context, in *GetConversationsReq, opts ...grpc.CallOption) (*GetConversationsResp, error)
-		// 更新会话
-		PutConversations(ctx context.Context, in *PutConversationsReq, opts ...grpc.CallOption) (*PutConversationsResp, error)
+		GetChatLogReadDetails(ctx context.Context, in *GetChatLogReadDetailsReq, opts ...grpc.CallOption) (*GetChatLogReadDetailsResp, error)
 		CreateGroupConversation(ctx context.Context, in *CreateGroupConversationReq, opts ...grpc.CallOption) (*CreateGroupConversationResp, error)
 	}
 
@@ -68,10 +67,9 @@ func (m *defaultIm) GetConversations(ctx context.Context, in *GetConversationsRe
 	return client.GetConversations(ctx, in, opts...)
 }
 
-// 更新会话
-func (m *defaultIm) PutConversations(ctx context.Context, in *PutConversationsReq, opts ...grpc.CallOption) (*PutConversationsResp, error) {
+func (m *defaultIm) GetChatLogReadDetails(ctx context.Context, in *GetChatLogReadDetailsReq, opts ...grpc.CallOption) (*GetChatLogReadDetailsResp, error) {
 	client := im.NewImClient(m.cli.Conn())
-	return client.PutConversations(ctx, in, opts...)
+	return client.GetChatLogReadDetails(ctx, in, opts...)
 }
 
 func (m *defaultIm) CreateGroupConversation(ctx context.Context, in *CreateGroupConversationReq, opts ...grpc.CallOption) (*CreateGroupConversationResp, error) {

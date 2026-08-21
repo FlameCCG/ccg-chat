@@ -9,6 +9,7 @@ import (
 type Config struct {
 	service.ServiceConf
 	ListenOn string
+	NodeID   string
 	JwtAuth  struct {
 		AccessSecret string
 	}
@@ -16,17 +17,16 @@ type Config struct {
 	Tls struct {
 		CertFile string `json:",optional"`
 		KeyFile  string `json:",optional"`
-	}
-	MsgChatTransfer struct {
-		Topic       string
-		Addrs       []string
-		PushTimeout int64 `json:",default=5"`
-	}
-	MsgReadTransfer struct {
-		Topic       string
-		Addrs       []string
-		PushTimeout int64 `json:",default=5"`
-	}
+	} `json:",optional"`
 	SocialRpc zrpc.RpcClientConf
 	Redisx    redis.RedisConf
+	Kafka     struct {
+		Brokers              []string
+		ChatCommandTopic     string
+		ReadCommandTopic     string
+		DeliveryTopic        string
+		MembershipTopic      string
+		DeliveryDeadLetter   string
+		MembershipDeadLetter string
+	}
 }

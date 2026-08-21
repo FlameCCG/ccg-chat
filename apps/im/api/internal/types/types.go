@@ -12,6 +12,7 @@ type ChatLog struct {
 	MsgContent     string `json:"msgContent,omitempty"`
 	ChatType       int32  `json:"chatType,omitempty"`
 	SendTime       int64  `json:"SendTime,omitempty"`
+	Seq            int64  `json:"seq"`
 }
 
 type ChatLogMemberInfo struct {
@@ -21,23 +22,26 @@ type ChatLogMemberInfo struct {
 }
 
 type ChatLogReq struct {
-	MsgId          string `json:"msgId"`
-	ConversationId string `json:"conversationId"`
-	StartSendTime  int64  `json:"startSendTime,omitempty"`
-	EndSendTime    int64  `json:"endSendTime,omitempty"`
-	Count          int64  `json:"count,omitempty"`
+	ConversationId string `form:"conversationId"`
+	BeforeSeq      int64  `form:"beforeSeq,optional"`
+	Limit          int64  `form:"limit,default=100"`
 }
 
 type ChatLogResp struct {
-	List []*ChatLog `json:"list"`
+	List          []*ChatLog `json:"list"`
+	CurrentSeq    int64      `json:"currentSeq"`
+	NextBeforeSeq int64      `json:"nextBeforeSeq"`
+	HasMore       bool       `json:"hasMore"`
 }
 
 type Conversation struct {
-	ConversationId string `json:"conversationId,omitempty"`
-	ChatType       int32  `json:"ChatType,omitempty"`
-	IsShow         bool   `json:"isShow,omitempty"`
-	Seq            int64  `json:"seq,omitempty"`
-	Read           int32  `json:"read,omitempty"`
+	ConversationId string   `json:"conversationId,omitempty"`
+	ChatType       int32    `json:"ChatType,omitempty"`
+	IsShow         bool     `json:"isShow,omitempty"`
+	CurrentSeq     int64    `json:"currentSeq"`
+	LastReadSeq    int64    `json:"lastReadSeq"`
+	UnreadCount    int64    `json:"unreadCount"`
+	LatestMessage  *ChatLog `json:"latestMessage,omitempty"`
 }
 
 type GetChatLogReadRecordsReq struct {
@@ -45,10 +49,11 @@ type GetChatLogReadRecordsReq struct {
 }
 
 type GetChatLogReadRecordsResp struct {
-	ReadCount   int32                `json:"read_count"`
-	UnReadCount int32                `json:"unread_count"`
-	Reads       []*ChatLogMemberInfo `json:"reads"`
-	UnReads     []*ChatLogMemberInfo `json:"unreads"`
+	ReadCount       int32                `json:"read_count"`
+	UnReadCount     int32                `json:"unread_count"`
+	Reads           []*ChatLogMemberInfo `json:"reads"`
+	UnReads         []*ChatLogMemberInfo `json:"unreads"`
+	DetailAvailable bool                 `json:"detailAvailable"`
 }
 
 type GetConversationsReq struct {
@@ -56,13 +61,6 @@ type GetConversationsReq struct {
 
 type GetConversationsResp struct {
 	ConversationList map[string]*Conversation `json:"conversationList"`
-}
-
-type PutConversationsReq struct {
-	ConversationList map[string]*Conversation `json:"conversationList"`
-}
-
-type PutConversationsResp struct {
 }
 
 type SetUpUserConversationReq struct {

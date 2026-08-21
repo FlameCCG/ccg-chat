@@ -1,7 +1,7 @@
 package immodels
 
 import (
-	"easy-chat/ccg-chat/pkg/constants"
+	"ccg-chat/pkg/constants"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -12,11 +12,11 @@ type Conversation struct {
 
 	ConversationId string             `bson:"conversationId,omitempty"`
 	ChatType       constants.ChatType `bson:"chatType,omitempty"`
+	CurrentSeq     int64              `bson:"currentSeq"`
+	MemberVersion  int64              `bson:"memberVersion"`
+	LatestMessage  *ChatLog           `bson:"latestMessage,omitempty"`
 	//TargetId       string             `bson:"targetId,omitempty"`
 	IsShow   bool      `bson:"isShow,omitempty"`
-	Total    int       `bson:"total,omitempty"`
-	Seq      int64     `bson:"seq"`
-	Msg      *ChatLog  `bson:"msg,omitempty"`
-	UpdateAt time.Time `bson:"updateAt,omitempty" json:"updateAt,omitempty"`
-	CreateAt time.Time `bson:"createAt,omitempty" json:"createAt,omitempty"`
+	UpdateAt time.Time `bson:"updatedAt,omitempty" json:"updatedAt,omitempty"`
+	CreateAt time.Time `bson:"createdAt,omitempty" json:"createdAt,omitempty"`
 }

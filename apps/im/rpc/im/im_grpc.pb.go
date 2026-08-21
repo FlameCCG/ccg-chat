@@ -22,7 +22,7 @@ const (
 	Im_GetChatLog_FullMethodName              = "/im.Im/GetChatLog"
 	Im_SetUpUserConversation_FullMethodName   = "/im.Im/SetUpUserConversation"
 	Im_GetConversations_FullMethodName        = "/im.Im/GetConversations"
-	Im_PutConversations_FullMethodName        = "/im.Im/PutConversations"
+	Im_GetChatLogReadDetails_FullMethodName   = "/im.Im/GetChatLogReadDetails"
 	Im_CreateGroupConversation_FullMethodName = "/im.Im/CreateGroupConversation"
 )
 
@@ -36,8 +36,7 @@ type ImClient interface {
 	SetUpUserConversation(ctx context.Context, in *SetUpUserConversationReq, opts ...grpc.CallOption) (*SetUpUserConversationResp, error)
 	// 获取会话
 	GetConversations(ctx context.Context, in *GetConversationsReq, opts ...grpc.CallOption) (*GetConversationsResp, error)
-	// 更新会话
-	PutConversations(ctx context.Context, in *PutConversationsReq, opts ...grpc.CallOption) (*PutConversationsResp, error)
+	GetChatLogReadDetails(ctx context.Context, in *GetChatLogReadDetailsReq, opts ...grpc.CallOption) (*GetChatLogReadDetailsResp, error)
 	CreateGroupConversation(ctx context.Context, in *CreateGroupConversationReq, opts ...grpc.CallOption) (*CreateGroupConversationResp, error)
 }
 
@@ -79,10 +78,10 @@ func (c *imClient) GetConversations(ctx context.Context, in *GetConversationsReq
 	return out, nil
 }
 
-func (c *imClient) PutConversations(ctx context.Context, in *PutConversationsReq, opts ...grpc.CallOption) (*PutConversationsResp, error) {
+func (c *imClient) GetChatLogReadDetails(ctx context.Context, in *GetChatLogReadDetailsReq, opts ...grpc.CallOption) (*GetChatLogReadDetailsResp, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PutConversationsResp)
-	err := c.cc.Invoke(ctx, Im_PutConversations_FullMethodName, in, out, cOpts...)
+	out := new(GetChatLogReadDetailsResp)
+	err := c.cc.Invoke(ctx, Im_GetChatLogReadDetails_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -109,8 +108,7 @@ type ImServer interface {
 	SetUpUserConversation(context.Context, *SetUpUserConversationReq) (*SetUpUserConversationResp, error)
 	// 获取会话
 	GetConversations(context.Context, *GetConversationsReq) (*GetConversationsResp, error)
-	// 更新会话
-	PutConversations(context.Context, *PutConversationsReq) (*PutConversationsResp, error)
+	GetChatLogReadDetails(context.Context, *GetChatLogReadDetailsReq) (*GetChatLogReadDetailsResp, error)
 	CreateGroupConversation(context.Context, *CreateGroupConversationReq) (*CreateGroupConversationResp, error)
 	mustEmbedUnimplementedImServer()
 }
@@ -131,8 +129,8 @@ func (UnimplementedImServer) SetUpUserConversation(context.Context, *SetUpUserCo
 func (UnimplementedImServer) GetConversations(context.Context, *GetConversationsReq) (*GetConversationsResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetConversations not implemented")
 }
-func (UnimplementedImServer) PutConversations(context.Context, *PutConversationsReq) (*PutConversationsResp, error) {
-	return nil, status.Error(codes.Unimplemented, "method PutConversations not implemented")
+func (UnimplementedImServer) GetChatLogReadDetails(context.Context, *GetChatLogReadDetailsReq) (*GetChatLogReadDetailsResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetChatLogReadDetails not implemented")
 }
 func (UnimplementedImServer) CreateGroupConversation(context.Context, *CreateGroupConversationReq) (*CreateGroupConversationResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateGroupConversation not implemented")
@@ -212,20 +210,20 @@ func _Im_GetConversations_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Im_PutConversations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PutConversationsReq)
+func _Im_GetChatLogReadDetails_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetChatLogReadDetailsReq)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ImServer).PutConversations(ctx, in)
+		return srv.(ImServer).GetChatLogReadDetails(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Im_PutConversations_FullMethodName,
+		FullMethod: Im_GetChatLogReadDetails_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ImServer).PutConversations(ctx, req.(*PutConversationsReq))
+		return srv.(ImServer).GetChatLogReadDetails(ctx, req.(*GetChatLogReadDetailsReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -268,8 +266,8 @@ var Im_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Im_GetConversations_Handler,
 		},
 		{
-			MethodName: "PutConversations",
-			Handler:    _Im_PutConversations_Handler,
+			MethodName: "GetChatLogReadDetails",
+			Handler:    _Im_GetChatLogReadDetails_Handler,
 		},
 		{
 			MethodName: "CreateGroupConversation",

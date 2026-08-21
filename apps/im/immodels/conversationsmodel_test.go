@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"easy-chat/ccg-chat/pkg/constants"
+	"ccg-chat/pkg/constants"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
@@ -49,11 +49,10 @@ func TestNewUserConversationUpdateDoesNotResetExistingState(t *testing.T) {
 		ConversationId: "c1",
 		ChatType:       constants.SingleChatType,
 		IsShow:         true,
-		Total:          3,
-		Seq:            9,
+		CurrentSeq:     9,
 	}, now)
-	if len(update) != 1 {
-		t.Fatalf("setup update must only contain $setOnInsert: %#v", update)
+	if len(update) != 2 {
+		t.Fatalf("setup update must contain insert and active-state updates: %#v", update)
 	}
 	setOnInsert, ok := update["$setOnInsert"].(bson.M)
 	if !ok {
@@ -62,35 +61,8 @@ func TestNewUserConversationUpdateDoesNotResetExistingState(t *testing.T) {
 	if setOnInsert["userId"] != "u1" || setOnInsert["conversationId"] != "c1" {
 		t.Fatalf("unexpected identity fields: %#v", setOnInsert)
 	}
-	if setOnInsert["total"] != 3 || setOnInsert["seq"] != int64(9) {
+	if setOnInsert["joinedSeq"] != int64(10) || setOnInsert["lastReadSeq"] != int64(9) {
 		t.Fatalf("unexpected initial state: %#v", setOnInsert)
-	}
-}
-
-func TestUpdateUserConversationUpdateUsesRowFields(t *testing.T) {
-	t.Parallel()
-
-	now := time.Unix(100, 0)
-	update := updateUserConversationUpdate("u1", &Conversation{
-		ConversationId: "c1",
-		ChatType:       constants.GroupChatType,
-		IsShow:         true,
-		Total:          4,
-		Seq:            11,
-	}, now)
-
-	inc, ok := update["$inc"].(bson.M)
-	if !ok || inc["total"] != 4 {
-		t.Fatalf("total must be incremented on the row: %#v", update)
-	}
-	set, ok := update["$set"].(bson.M)
-	if !ok || set["seq"] != int64(11) || set["isShow"] != true {
-		t.Fatalf("row fields must be replaced: %#v", update)
-	}
-	for key := range set {
-		if key == "conversationList" {
-			t.Fatalf("legacy aggregate path must not be written: %#v", update)
-		}
 	}
 }
 
@@ -112,12 +84,6 @@ func TestConversationsModelRejectsInvalidIdentityBeforeIO(t *testing.T) {
 			name: "empty setup conversation",
 			run: func() error {
 				return model.UpsertConversation(t.Context(), "u1", &Conversation{})
-			},
-		},
-		{
-			name: "nil update row",
-			run: func() error {
-				return model.UpdateConversations(t.Context(), "u1", []*Conversation{nil})
 			},
 		},
 	}

@@ -2,16 +2,27 @@ package websocket
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/zeromicro/go-zero/core/logx"
 )
+
+type fanoutTask struct {
+	data   []byte
+	conns  []*Conn
+	sendID string
+	done   chan struct{}
+}
 
 type Server struct {
 	sync.RWMutex
@@ -22,8 +33,15 @@ type Server struct {
 	patten         string
 	connToUser     map[*Conn]string
 	userToConn     map[string]*Conn
+	groupToConn    map[string]map[*Conn]struct{}
+	connToGroups   map[*Conn]map[string]struct{}
+	groupVersions  map[string]int64
+	groupSnapshots map[string]*atomic.Pointer[[]*Conn]
 	upgrader       *websocket.Upgrader
 	logx.Logger
+
+	fanoutWorkers []chan fanoutTask
+	fanoutDone    chan struct{}
 
 	httpServer  *http.Server
 	mux         *http.ServeMux
@@ -71,6 +89,10 @@ func NewServer(addr string, opts ...ServerOptions) *Server {
 		authentication: opt.Authentication,
 		connToUser:     make(map[*Conn]string),
 		userToConn:     make(map[string]*Conn),
+		groupToConn:    make(map[string]map[*Conn]struct{}),
+		connToGroups:   make(map[*Conn]map[string]struct{}),
+		groupVersions:  make(map[string]int64),
+		groupSnapshots: make(map[string]*atomic.Pointer[[]*Conn]),
 		patten:         opt.patten,
 		addr:           addr,
 		upgrader: &websocket.Upgrader{
@@ -90,7 +112,46 @@ func NewServer(addr string, opts ...ServerOptions) *Server {
 		WriteTimeout:      opt.httpWriteTimeout,
 		IdleTimeout:       opt.httpIdleTimeout,
 	}
+
+	numFanoutWorkers := 32
+	s.fanoutWorkers = make([]chan fanoutTask, numFanoutWorkers)
+	s.fanoutDone = make(chan struct{})
+	for i := 0; i < numFanoutWorkers; i++ {
+		ch := make(chan fanoutTask, 1024)
+		s.fanoutWorkers[i] = ch
+		go s.runFanoutWorker(ch, s.fanoutDone)
+	}
+
 	return s
+}
+
+func (s *Server) runFanoutWorker(tasks <-chan fanoutTask, serverDone <-chan struct{}) {
+	for {
+		select {
+		case <-serverDone:
+			return
+		case task, ok := <-tasks:
+			if !ok {
+				return
+			}
+			for _, conn := range task.conns {
+				if conn == nil || conn.Closed() || (task.sendID != "" && conn.Uid == task.sendID) {
+					continue
+				}
+				if err := conn.enqueueOutbound(task.data); err != nil {
+					reason := "queue"
+					if errors.Is(err, ErrOutboundBytesFull) {
+						reason = "bytes"
+					}
+					wsSlowConnections.Inc(reason)
+					go s.Close(conn)
+				}
+			}
+			if task.done != nil {
+				task.done <- struct{}{}
+			}
+		}
+	}
 }
 
 // readAck drains the ordered ACK queue. It is event-driven: FrameData and
@@ -250,6 +311,7 @@ func (s *Server) ServerWs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.addConn(conn, r)
+	conn.Start()
 
 	handedOff = true
 	go func() {
@@ -276,6 +338,49 @@ func (s *Server) handlerWrite(conn *Conn) {
 				return
 			}
 			s.dispatchMessage(conn, msg)
+		}
+	}
+}
+
+func (s *Server) outboundWritePump(conn *Conn) {
+	consecutiveTimeouts := 0
+	for {
+		select {
+		case <-conn.done:
+			return
+		case data := <-conn.outbound:
+			conn.outboundBytes.Add(-int64(len(data)))
+			err := conn.writeFrame(websocket.TextMessage, data)
+			if err != nil {
+				var networkError net.Error
+				if errors.As(err, &networkError) && networkError.Timeout() {
+					consecutiveTimeouts++
+					if consecutiveTimeouts < 2 {
+						continue
+					}
+				}
+				s.Close(conn)
+				wsSlowConnections.Inc("write")
+				return
+			}
+			consecutiveTimeouts = 0
+
+			// 快速排空已缓冲的待发送帧，减少进入 select 频次
+			drained := 0
+			for drained < 16 {
+				select {
+				case nextData := <-conn.outbound:
+					conn.outboundBytes.Add(-int64(len(nextData)))
+					if err := conn.writeFrame(websocket.TextMessage, nextData); err != nil {
+						s.Close(conn)
+						wsSlowConnections.Inc("write")
+						return
+					}
+					drained++
+				default:
+					drained = 16
+				}
+			}
 		}
 	}
 }
@@ -332,44 +437,146 @@ func (s *Server) Send(msg interface{}, conns ...*Conn) error {
 	if err != nil {
 		return err
 	}
-	var firstErr error
-	for _, conn := range conns {
-		if conn == nil || conn.Closed() {
-			continue
-		}
-		if err = conn.WriteMessage(websocket.TextMessage, data); err != nil {
-			// 上报写失败而不是吞掉：调用方（推送/ACK/回执链路）依赖该
-			// 错误决定重试或降级。返回首个错误，后续连接继续尝试。
-			s.Logger.Infof("write message error uid: %v err: %v", conn.Uid, err)
-			if firstErr == nil {
-				firstErr = err
+	wsFanoutSize.Observe(int64(len(conns)))
+
+	if len(conns) <= 256 {
+		var firstErr error
+		for _, conn := range conns {
+			if conn == nil || conn.Closed() {
+				continue
 			}
-			continue
+			if err = conn.enqueueOutbound(data); err != nil {
+				reason := "queue"
+				if errors.Is(err, ErrOutboundBytesFull) {
+					reason = "bytes"
+				}
+				wsSlowConnections.Inc(reason)
+				if firstErr == nil {
+					firstErr = err
+				}
+				go s.Close(conn)
+				continue
+			}
+		}
+		return firstErr
+	}
+
+	numWorkers := len(s.fanoutWorkers)
+	if numWorkers == 0 {
+		return nil
+	}
+	chunkSize := (len(conns) + numWorkers - 1) / numWorkers
+	doneChan := make(chan struct{}, numWorkers)
+	activeWorkers := 0
+
+	for w := 0; w < numWorkers; w++ {
+		start := w * chunkSize
+		if start >= len(conns) {
+			break
+		}
+		end := start + chunkSize
+		if end > len(conns) {
+			end = len(conns)
+		}
+		activeWorkers++
+		s.fanoutWorkers[w] <- fanoutTask{
+			data:  data,
+			conns: conns[start:end],
+			done:  doneChan,
 		}
 	}
-	return firstErr
+	for i := 0; i < activeWorkers; i++ {
+		<-doneChan
+	}
+	return nil
+}
+
+// SendGroupFanout broadcasts a message to an immutable slice of group connections
+// in parallel using fixed resident Shard Workers.
+func (s *Server) SendGroupFanout(msg interface{}, excludeUID string, conns []*Conn) error {
+	if len(conns) == 0 {
+		return nil
+	}
+	data, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	wsFanoutSize.Observe(int64(len(conns)))
+
+	numWorkers := len(s.fanoutWorkers)
+	if numWorkers == 0 || len(conns) <= 64 {
+		for _, conn := range conns {
+			if conn == nil || conn.Closed() || (excludeUID != "" && conn.Uid == excludeUID) {
+				continue
+			}
+			_ = conn.enqueueOutbound(data)
+		}
+		return nil
+	}
+
+	chunkSize := (len(conns) + numWorkers - 1) / numWorkers
+	doneChan := make(chan struct{}, numWorkers)
+	activeWorkers := 0
+
+	for w := 0; w < numWorkers; w++ {
+		start := w * chunkSize
+		if start >= len(conns) {
+			break
+		}
+		end := start + chunkSize
+		if end > len(conns) {
+			end = len(conns)
+		}
+		activeWorkers++
+		s.fanoutWorkers[w] <- fanoutTask{
+			data:   data,
+			conns:  conns[start:end],
+			sendID: excludeUID,
+			done:   doneChan,
+		}
+	}
+	for i := 0; i < activeWorkers; i++ {
+		<-doneChan
+	}
+	return nil
 }
 
 func (s *Server) addConn(conn *Conn, req *http.Request) {
 	uid := s.authentication.UserId(req)
 	conn.Uid = uid
+	conn.SessionID = newSessionID()
 
 	s.RWMutex.Lock()
 	oldConn := s.userToConn[uid]
 	if oldConn != nil && oldConn != conn {
 		delete(s.connToUser, oldConn)
+		s.removeSubscriptionsLocked(oldConn)
 	}
 	s.connToUser[conn] = uid
 	s.userToConn[uid] = conn
+	wsConnections.Inc()
 	s.RWMutex.Unlock()
 
 	if oldConn != nil && oldConn != conn {
 		s.disconnect(oldConn, uid)
 		_ = oldConn.Close()
 	}
-	if s.opt.onConnect != nil && uid != "" {
-		s.opt.onConnect(uid)
+	if uid != "" {
+		if s.opt.onConnect != nil {
+			go s.opt.onConnect(uid, conn.SessionID)
+		}
+		if s.opt.onConnection != nil {
+			go s.opt.onConnection(conn)
+		}
 	}
+}
+
+func newSessionID() string {
+	var value [16]byte
+	if _, err := rand.Read(value[:]); err != nil {
+		return fmt.Sprintf("fallback-%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(value[:])
 }
 
 func (s *Server) disconnect(conn *Conn, uid string) {
@@ -377,8 +584,9 @@ func (s *Server) disconnect(conn *Conn, uid string) {
 		return
 	}
 	conn.disconnectOnce.Do(func() {
+		wsConnections.Dec()
 		if s.opt.onDisconnect != nil {
-			s.opt.onDisconnect(uid)
+			s.opt.onDisconnect(uid, conn.SessionID)
 		}
 	})
 }
@@ -433,12 +641,150 @@ func (s *Server) Close(conn *Conn) {
 	s.RWMutex.Lock()
 	uid := s.connToUser[conn]
 	delete(s.connToUser, conn)
+	s.removeSubscriptionsLocked(conn)
 	if uid != "" && s.userToConn[uid] == conn {
 		delete(s.userToConn, uid)
 	}
 	s.RWMutex.Unlock()
 	s.disconnect(conn, uid)
 	_ = conn.Close()
+}
+
+func (s *Server) refreshGroupSnapshotLocked(groupID string) {
+	connections := s.groupToConn[groupID]
+	conns := make([]*Conn, 0, len(connections))
+	for conn := range connections {
+		if !conn.Closed() {
+			conns = append(conns, conn)
+		}
+	}
+	ptr, ok := s.groupSnapshots[groupID]
+	if !ok {
+		ptr = new(atomic.Pointer[[]*Conn])
+		s.groupSnapshots[groupID] = ptr
+	}
+	ptr.Store(&conns)
+}
+
+func (s *Server) GroupConnsSnapshot(groupID string) []*Conn {
+	s.RLock()
+	ptr := s.groupSnapshots[groupID]
+	s.RUnlock()
+	if ptr == nil {
+		return nil
+	}
+	snap := ptr.Load()
+	if snap == nil {
+		return nil
+	}
+	return *snap
+}
+
+func (s *Server) SubscribeGroups(conn *Conn, groupIDs ...string) {
+	if conn == nil || conn.Closed() {
+		return
+	}
+	s.Lock()
+	defer s.Unlock()
+	groups := s.connToGroups[conn]
+	if groups == nil {
+		groups = make(map[string]struct{})
+		s.connToGroups[conn] = groups
+	}
+	for _, groupID := range groupIDs {
+		if groupID == "" {
+			continue
+		}
+		groups[groupID] = struct{}{}
+		connections := s.groupToConn[groupID]
+		if connections == nil {
+			connections = make(map[*Conn]struct{})
+			s.groupToConn[groupID] = connections
+		}
+		connections[conn] = struct{}{}
+		s.refreshGroupSnapshotLocked(groupID)
+	}
+}
+
+func (s *Server) UnsubscribeGroup(conn *Conn, groupID string) {
+	s.Lock()
+	defer s.Unlock()
+	if groups := s.connToGroups[conn]; groups != nil {
+		delete(groups, groupID)
+	}
+	if connections := s.groupToConn[groupID]; connections != nil {
+		delete(connections, conn)
+		if len(connections) == 0 {
+			delete(s.groupToConn, groupID)
+		}
+		s.refreshGroupSnapshotLocked(groupID)
+	}
+}
+
+func (s *Server) GroupConns(groupID string) []*Conn {
+	return s.GroupConnsSnapshot(groupID)
+}
+
+func (s *Server) GroupVersion(groupID string) int64 {
+	s.RLock()
+	defer s.RUnlock()
+	return s.groupVersions[groupID]
+}
+
+func (s *Server) SetGroupVersion(groupID string, version int64) {
+	s.Lock()
+	if version > s.groupVersions[groupID] {
+		s.groupVersions[groupID] = version
+	}
+	s.Unlock()
+}
+
+func (s *Server) SetGroupSnapshot(groupID string, userIDs []string, version int64) {
+	users := make(map[string]struct{}, len(userIDs))
+	for _, userID := range userIDs {
+		users[userID] = struct{}{}
+	}
+	s.Lock()
+	defer s.Unlock()
+	for conn := range s.groupToConn[groupID] {
+		if groups := s.connToGroups[conn]; groups != nil {
+			delete(groups, groupID)
+		}
+	}
+	connections := make(map[*Conn]struct{})
+	for userID := range users {
+		if conn := s.userToConn[userID]; conn != nil && !conn.Closed() {
+			connections[conn] = struct{}{}
+			groups := s.connToGroups[conn]
+			if groups == nil {
+				groups = make(map[string]struct{})
+				s.connToGroups[conn] = groups
+			}
+			groups[groupID] = struct{}{}
+		}
+	}
+	if len(connections) == 0 {
+		delete(s.groupToConn, groupID)
+	} else {
+		s.groupToConn[groupID] = connections
+	}
+	s.refreshGroupSnapshotLocked(groupID)
+	if version > s.groupVersions[groupID] {
+		s.groupVersions[groupID] = version
+	}
+}
+
+func (s *Server) removeSubscriptionsLocked(conn *Conn) {
+	for groupID := range s.connToGroups[conn] {
+		if connections := s.groupToConn[groupID]; connections != nil {
+			delete(connections, conn)
+			if len(connections) == 0 {
+				delete(s.groupToConn, groupID)
+			}
+			s.refreshGroupSnapshotLocked(groupID)
+		}
+	}
+	delete(s.connToGroups, conn)
 }
 
 func (s *Server) handlerConn(conn *Conn) {
@@ -448,6 +794,11 @@ func (s *Server) handlerConn(conn *Conn) {
 	}
 
 	var children sync.WaitGroup
+	children.Add(1)
+	go func() {
+		defer children.Done()
+		s.outboundWritePump(conn)
+	}()
 	children.Add(1)
 	go func() {
 		defer children.Done()
@@ -529,6 +880,9 @@ func (s *Server) Stop() {
 		s.lifecycleMu.Lock()
 		s.stopping = true
 		s.lifecycleMu.Unlock()
+		if s.fanoutDone != nil {
+			close(s.fanoutDone)
+		}
 		s.Info("websocket server stopping")
 
 		s.RWMutex.RLock()

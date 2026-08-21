@@ -7,9 +7,9 @@ package server
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/im/rpc/im"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/logic"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/svc"
+	"ccg-chat/apps/im/rpc/im"
+	"ccg-chat/apps/im/rpc/internal/logic"
+	"ccg-chat/apps/im/rpc/internal/svc"
 )
 
 type ImServer struct {
@@ -41,10 +41,9 @@ func (s *ImServer) GetConversations(ctx context.Context, in *im.GetConversations
 	return l.GetConversations(in)
 }
 
-// 更新会话
-func (s *ImServer) PutConversations(ctx context.Context, in *im.PutConversationsReq) (*im.PutConversationsResp, error) {
-	l := logic.NewPutConversationsLogic(ctx, s.svcCtx)
-	return l.PutConversations(in)
+func (s *ImServer) GetChatLogReadDetails(ctx context.Context, in *im.GetChatLogReadDetailsReq) (*im.GetChatLogReadDetailsResp, error) {
+	l := logic.NewGetChatLogReadDetailsLogic(ctx, s.svcCtx)
+	return l.GetChatLogReadDetails(in)
 }
 
 func (s *ImServer) CreateGroupConversation(ctx context.Context, in *im.CreateGroupConversationReq) (*im.CreateGroupConversationResp, error) {

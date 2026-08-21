@@ -25,7 +25,6 @@ type (
 	ConversationsModel interface {
 		ListByUserId(ctx context.Context, userId string) ([]*UserConversation, error)
 		UpsertConversation(ctx context.Context, userId string, conv *Conversation) error
-		UpdateConversations(ctx context.Context, userId string, convs []*Conversation) error
 		EnsureIndexes(ctx context.Context) error
 	}
 
@@ -97,40 +96,6 @@ func (m *customConversationsModel) UpsertConversation(ctx context.Context, userI
 	return err
 }
 
-// UpdateConversations updates each row independently. Total is the read-count
-// increment reported by the caller, while the remaining fields replace their
-// current values.
-func (m *customConversationsModel) UpdateConversations(ctx context.Context, userId string, convs []*Conversation) error {
-	if userId == "" {
-		return ErrInvalidUserConversation
-	}
-	if len(convs) == 0 {
-		return nil
-	}
-
-	for _, conv := range convs {
-		if conv == nil || conv.ConversationId == "" {
-			return ErrInvalidUserConversation
-		}
-	}
-
-	for _, conv := range convs {
-		filter := userConversationFilter(userId, conv.ConversationId)
-		update := updateUserConversationUpdate(userId, conv, time.Now())
-		if _, err := m.conn.UpdateOne(ctx, filter, update, options.Update().SetUpsert(true)); err != nil {
-			if !mongo.IsDuplicateKeyError(err) {
-				return err
-			}
-			// The failed upsert did not apply its $inc. Retry this row without
-			// upsert so the increment is applied exactly once.
-			if _, retryErr := m.conn.UpdateOne(ctx, filter, update); retryErr != nil {
-				return retryErr
-			}
-		}
-	}
-	return nil
-}
-
 func userConversationFilter(userId, conversationId string) bson.M {
 	return bson.M{
 		"userId":         userId,
@@ -145,30 +110,16 @@ func newUserConversationUpdate(userId string, conv *Conversation, now time.Time)
 			"conversationId": conv.ConversationId,
 			"chatType":       conv.ChatType,
 			"isShow":         conv.IsShow,
-			"total":          conv.Total,
-			"seq":            conv.Seq,
-			"msg":            conv.Msg,
-			"createAt":       now,
-			"updateAt":       now,
+			"joinedSeq":      conv.CurrentSeq + 1,
+			"lastReadSeq":    conv.CurrentSeq,
+			"active":         true,
+			"createdAt":      now,
+			"updatedAt":      now,
 		},
-	}
-}
-
-func updateUserConversationUpdate(userId string, conv *Conversation, now time.Time) bson.M {
-	return bson.M{
 		"$set": bson.M{
-			"chatType": conv.ChatType,
-			"isShow":   conv.IsShow,
-			"seq":      conv.Seq,
-			"updateAt": now,
-		},
-		"$inc": bson.M{
-			"total": conv.Total,
-		},
-		"$setOnInsert": bson.M{
-			"userId":         userId,
-			"conversationId": conv.ConversationId,
-			"createAt":       now,
+			"chatType":  conv.ChatType,
+			"active":    true,
+			"updatedAt": now,
 		},
 	}
 }

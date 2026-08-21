@@ -14,22 +14,17 @@ message ChatLog {
   string msgContent = 6;
   int32  chatType = 7;
   int64  SendTime = 8;
-  repeated string readUsers = 9;
+  int64 seq = 9;
 }
 
 message Conversation {
   string conversationId = 1;
   int32 chatType = 2;
-  string targetId = 3;
-  bool isShow = 4;
-  int64 seq = 5;
-  // 总消息数
-  int32 total = 6;
-  // 未读消息数
-  int32 toRead = 7;
-  // 已读消息
-  int32 Read = 9;
-  ChatLog msg = 8;
+  bool isShow = 3;
+  int64 currentSeq = 4;
+  int64 lastReadSeq = 5;
+  int64 unreadCount = 6;
+  ChatLog latestMessage = 7;
 }
 
 // ------------ req resp ---------------
@@ -41,22 +36,26 @@ message GetConversationsResp {
   map<string, Conversation> conversationList = 2;
 }
 
-message PutConversationsReq {
-  string id = 1;
-  string userId = 2;
-  map<string, Conversation> conversationList = 3;
-}
-message PutConversationsResp {}
-
 message GetChatLogReq {
   string conversationId = 1;
-  int64 startSendTime = 2;
-  int64 endSendTime = 3;
-  int64 count = 4;
-  string msgId = 5;
+  int64 beforeSeq = 2;
+  int64 limit = 3;
+  string msgId = 4;
 }
 message GetChatLogResp {
   repeated ChatLog List = 1;
+  int64 currentSeq = 2;
+  int64 nextBeforeSeq = 3;
+  bool hasMore = 4;
+}
+message GetChatLogReadDetailsReq { string msgId = 1; }
+message GetChatLogReadDetailsResp {
+  int64 readCount = 1;
+  int64 unreadCount = 2;
+  repeated string readUserIds = 3;
+  repeated string unreadUserIds = 4;
+  bool detailAvailable = 5;
+  ChatLog message = 6;
 }
 message SetUpUserConversationReq{
   string SendId = 1;
@@ -79,7 +78,6 @@ service Im {
   rpc SetUpUserConversation(SetUpUserConversationReq) returns(SetUpUserConversationResp);
   // 获取会话
   rpc GetConversations(GetConversationsReq) returns(GetConversationsResp);
-  // 更新会话
-  rpc PutConversations(PutConversationsReq)  returns(PutConversationsResp);
+  rpc GetChatLogReadDetails(GetChatLogReadDetailsReq) returns(GetChatLogReadDetailsResp);
   rpc CreateGroupConversation(CreateGroupConversationReq) returns(CreateGroupConversationResp);
 }

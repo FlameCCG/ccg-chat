@@ -17,17 +17,27 @@ type serverOption struct {
 	readTimeout            time.Duration
 	writeTimeout           time.Duration
 	activityNotifyInterval time.Duration
+	sessionRefreshInterval time.Duration
 	maxPendingMessages     int
 	messageQueueSize       int
+	outboundQueueSize      int
+	outboundQueueBytes     int64
 	httpReadHeaderTimeout  time.Duration
 	httpReadTimeout        time.Duration
 	httpWriteTimeout       time.Duration
 	httpIdleTimeout        time.Duration
 	tlsCertFile            string
 	tlsKeyFile             string
-	onConnect              func(uid string)
-	onDisconnect           func(uid string)
-	onActivity             func(uid string)
+	onConnect              func(uid, sessionID string)
+	onDisconnect           func(uid, sessionID string)
+	onActivity             func(uid, sessionID string)
+	onConnection           func(conn *Conn)
+}
+
+func WithServerConnectionHook(onConnection func(conn *Conn)) ServerOptions {
+	return func(opt *serverOption) {
+		opt.onConnection = onConnection
+	}
 }
 
 func newServerOption(opts ...ServerOptions) *serverOption {
@@ -41,8 +51,11 @@ func newServerOption(opts ...ServerOptions) *serverOption {
 		readTimeout:            defaultReadTimeout,
 		writeTimeout:           defaultWriteTimeout,
 		activityNotifyInterval: defaultActivityNotifyInterval,
+		sessionRefreshInterval: defaultSessionRefreshInterval,
 		maxPendingMessages:     defaultMaxPendingMessages,
 		messageQueueSize:       defaultMessageQueueSize,
+		outboundQueueSize:      defaultOutboundQueueSize,
+		outboundQueueBytes:     defaultOutboundQueueBytes,
 		httpReadHeaderTimeout:  defaultHTTPReadHeaderTimeout,
 		httpReadTimeout:        defaultHTTPReadTimeout,
 		httpWriteTimeout:       defaultHTTPWriteTimeout,
@@ -52,6 +65,17 @@ func newServerOption(opts ...ServerOptions) *serverOption {
 		o(opt)
 	}
 	return opt
+}
+
+func WithServerOutboundQueue(messages int, bytes int64) ServerOptions {
+	return func(opt *serverOption) {
+		if messages > 0 {
+			opt.outboundQueueSize = messages
+		}
+		if bytes > 0 {
+			opt.outboundQueueBytes = bytes
+		}
+	}
 }
 
 func WithServerAuthentication(auth Authentication) ServerOptions {
@@ -164,7 +188,7 @@ func WithServerTLS(certFile, keyFile string) ServerOptions {
 
 // WithServerLifecycle installs online-status hooks. They are called
 // outside the connection map lock.
-func WithServerLifecycle(onConnect, onDisconnect, onActivity func(uid string)) ServerOptions {
+func WithServerLifecycle(onConnect, onDisconnect, onActivity func(uid, sessionID string)) ServerOptions {
 	return func(opt *serverOption) {
 		opt.onConnect = onConnect
 		opt.onDisconnect = onDisconnect

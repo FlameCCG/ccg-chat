@@ -31,7 +31,7 @@ type ChatLog struct {
 	MsgContent     string                 `protobuf:"bytes,6,opt,name=msgContent,proto3" json:"msgContent,omitempty"`
 	ChatType       int32                  `protobuf:"varint,7,opt,name=chatType,proto3" json:"chatType,omitempty"`
 	SendTime       int64                  `protobuf:"varint,8,opt,name=SendTime,proto3" json:"SendTime,omitempty"`
-	ReadUsers      []string               `protobuf:"bytes,9,rep,name=readUsers,proto3" json:"readUsers,omitempty"`
+	Seq            int64                  `protobuf:"varint,9,opt,name=seq,proto3" json:"seq,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -122,29 +122,24 @@ func (x *ChatLog) GetSendTime() int64 {
 	return 0
 }
 
-func (x *ChatLog) GetReadUsers() []string {
+func (x *ChatLog) GetSeq() int64 {
 	if x != nil {
-		return x.ReadUsers
+		return x.Seq
 	}
-	return nil
+	return 0
 }
 
 type Conversation struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ConversationId string                 `protobuf:"bytes,1,opt,name=conversationId,proto3" json:"conversationId,omitempty"`
 	ChatType       int32                  `protobuf:"varint,2,opt,name=chatType,proto3" json:"chatType,omitempty"`
-	TargetId       string                 `protobuf:"bytes,3,opt,name=targetId,proto3" json:"targetId,omitempty"`
-	IsShow         bool                   `protobuf:"varint,4,opt,name=isShow,proto3" json:"isShow,omitempty"`
-	Seq            int64                  `protobuf:"varint,5,opt,name=seq,proto3" json:"seq,omitempty"`
-	// 总消息数
-	Total int32 `protobuf:"varint,6,opt,name=total,proto3" json:"total,omitempty"`
-	// 未读消息数
-	ToRead int32 `protobuf:"varint,7,opt,name=toRead,proto3" json:"toRead,omitempty"`
-	// 已读消息
-	Read          int32    `protobuf:"varint,9,opt,name=Read,proto3" json:"Read,omitempty"`
-	Msg           *ChatLog `protobuf:"bytes,8,opt,name=msg,proto3" json:"msg,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	IsShow         bool                   `protobuf:"varint,3,opt,name=isShow,proto3" json:"isShow,omitempty"`
+	CurrentSeq     int64                  `protobuf:"varint,4,opt,name=currentSeq,proto3" json:"currentSeq,omitempty"`
+	LastReadSeq    int64                  `protobuf:"varint,5,opt,name=lastReadSeq,proto3" json:"lastReadSeq,omitempty"`
+	UnreadCount    int64                  `protobuf:"varint,6,opt,name=unreadCount,proto3" json:"unreadCount,omitempty"`
+	LatestMessage  *ChatLog               `protobuf:"bytes,7,opt,name=latestMessage,proto3" json:"latestMessage,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Conversation) Reset() {
@@ -191,13 +186,6 @@ func (x *Conversation) GetChatType() int32 {
 	return 0
 }
 
-func (x *Conversation) GetTargetId() string {
-	if x != nil {
-		return x.TargetId
-	}
-	return ""
-}
-
 func (x *Conversation) GetIsShow() bool {
 	if x != nil {
 		return x.IsShow
@@ -205,37 +193,30 @@ func (x *Conversation) GetIsShow() bool {
 	return false
 }
 
-func (x *Conversation) GetSeq() int64 {
+func (x *Conversation) GetCurrentSeq() int64 {
 	if x != nil {
-		return x.Seq
+		return x.CurrentSeq
 	}
 	return 0
 }
 
-func (x *Conversation) GetTotal() int32 {
+func (x *Conversation) GetLastReadSeq() int64 {
 	if x != nil {
-		return x.Total
+		return x.LastReadSeq
 	}
 	return 0
 }
 
-func (x *Conversation) GetToRead() int32 {
+func (x *Conversation) GetUnreadCount() int64 {
 	if x != nil {
-		return x.ToRead
+		return x.UnreadCount
 	}
 	return 0
 }
 
-func (x *Conversation) GetRead() int32 {
+func (x *Conversation) GetLatestMessage() *ChatLog {
 	if x != nil {
-		return x.Read
-	}
-	return 0
-}
-
-func (x *Conversation) GetMsg() *ChatLog {
-	if x != nil {
-		return x.Msg
+		return x.LatestMessage
 	}
 	return nil
 }
@@ -328,116 +309,19 @@ func (x *GetConversationsResp) GetConversationList() map[string]*Conversation {
 	return nil
 }
 
-type PutConversationsReq struct {
-	state            protoimpl.MessageState   `protogen:"open.v1"`
-	Id               string                   `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId           string                   `protobuf:"bytes,2,opt,name=userId,proto3" json:"userId,omitempty"`
-	ConversationList map[string]*Conversation `protobuf:"bytes,3,rep,name=conversationList,proto3" json:"conversationList,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *PutConversationsReq) Reset() {
-	*x = PutConversationsReq{}
-	mi := &file_apps_im_rpc_im_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PutConversationsReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PutConversationsReq) ProtoMessage() {}
-
-func (x *PutConversationsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_im_rpc_im_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PutConversationsReq.ProtoReflect.Descriptor instead.
-func (*PutConversationsReq) Descriptor() ([]byte, []int) {
-	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *PutConversationsReq) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *PutConversationsReq) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *PutConversationsReq) GetConversationList() map[string]*Conversation {
-	if x != nil {
-		return x.ConversationList
-	}
-	return nil
-}
-
-type PutConversationsResp struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PutConversationsResp) Reset() {
-	*x = PutConversationsResp{}
-	mi := &file_apps_im_rpc_im_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PutConversationsResp) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PutConversationsResp) ProtoMessage() {}
-
-func (x *PutConversationsResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_im_rpc_im_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PutConversationsResp.ProtoReflect.Descriptor instead.
-func (*PutConversationsResp) Descriptor() ([]byte, []int) {
-	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{5}
-}
-
 type GetChatLogReq struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ConversationId string                 `protobuf:"bytes,1,opt,name=conversationId,proto3" json:"conversationId,omitempty"`
-	StartSendTime  int64                  `protobuf:"varint,2,opt,name=startSendTime,proto3" json:"startSendTime,omitempty"`
-	EndSendTime    int64                  `protobuf:"varint,3,opt,name=endSendTime,proto3" json:"endSendTime,omitempty"`
-	Count          int64                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
-	MsgId          string                 `protobuf:"bytes,5,opt,name=msgId,proto3" json:"msgId,omitempty"`
+	BeforeSeq      int64                  `protobuf:"varint,2,opt,name=beforeSeq,proto3" json:"beforeSeq,omitempty"`
+	Limit          int64                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	MsgId          string                 `protobuf:"bytes,4,opt,name=msgId,proto3" json:"msgId,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetChatLogReq) Reset() {
 	*x = GetChatLogReq{}
-	mi := &file_apps_im_rpc_im_proto_msgTypes[6]
+	mi := &file_apps_im_rpc_im_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +333,7 @@ func (x *GetChatLogReq) String() string {
 func (*GetChatLogReq) ProtoMessage() {}
 
 func (x *GetChatLogReq) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_im_rpc_im_proto_msgTypes[6]
+	mi := &file_apps_im_rpc_im_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +346,7 @@ func (x *GetChatLogReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetChatLogReq.ProtoReflect.Descriptor instead.
 func (*GetChatLogReq) Descriptor() ([]byte, []int) {
-	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{6}
+	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetChatLogReq) GetConversationId() string {
@@ -472,23 +356,16 @@ func (x *GetChatLogReq) GetConversationId() string {
 	return ""
 }
 
-func (x *GetChatLogReq) GetStartSendTime() int64 {
+func (x *GetChatLogReq) GetBeforeSeq() int64 {
 	if x != nil {
-		return x.StartSendTime
+		return x.BeforeSeq
 	}
 	return 0
 }
 
-func (x *GetChatLogReq) GetEndSendTime() int64 {
+func (x *GetChatLogReq) GetLimit() int64 {
 	if x != nil {
-		return x.EndSendTime
-	}
-	return 0
-}
-
-func (x *GetChatLogReq) GetCount() int64 {
-	if x != nil {
-		return x.Count
+		return x.Limit
 	}
 	return 0
 }
@@ -503,13 +380,16 @@ func (x *GetChatLogReq) GetMsgId() string {
 type GetChatLogResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	List          []*ChatLog             `protobuf:"bytes,1,rep,name=List,proto3" json:"List,omitempty"`
+	CurrentSeq    int64                  `protobuf:"varint,2,opt,name=currentSeq,proto3" json:"currentSeq,omitempty"`
+	NextBeforeSeq int64                  `protobuf:"varint,3,opt,name=nextBeforeSeq,proto3" json:"nextBeforeSeq,omitempty"`
+	HasMore       bool                   `protobuf:"varint,4,opt,name=hasMore,proto3" json:"hasMore,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetChatLogResp) Reset() {
 	*x = GetChatLogResp{}
-	mi := &file_apps_im_rpc_im_proto_msgTypes[7]
+	mi := &file_apps_im_rpc_im_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -521,7 +401,7 @@ func (x *GetChatLogResp) String() string {
 func (*GetChatLogResp) ProtoMessage() {}
 
 func (x *GetChatLogResp) ProtoReflect() protoreflect.Message {
-	mi := &file_apps_im_rpc_im_proto_msgTypes[7]
+	mi := &file_apps_im_rpc_im_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -534,12 +414,161 @@ func (x *GetChatLogResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetChatLogResp.ProtoReflect.Descriptor instead.
 func (*GetChatLogResp) Descriptor() ([]byte, []int) {
-	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{7}
+	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetChatLogResp) GetList() []*ChatLog {
 	if x != nil {
 		return x.List
+	}
+	return nil
+}
+
+func (x *GetChatLogResp) GetCurrentSeq() int64 {
+	if x != nil {
+		return x.CurrentSeq
+	}
+	return 0
+}
+
+func (x *GetChatLogResp) GetNextBeforeSeq() int64 {
+	if x != nil {
+		return x.NextBeforeSeq
+	}
+	return 0
+}
+
+func (x *GetChatLogResp) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+type GetChatLogReadDetailsReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MsgId         string                 `protobuf:"bytes,1,opt,name=msgId,proto3" json:"msgId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetChatLogReadDetailsReq) Reset() {
+	*x = GetChatLogReadDetailsReq{}
+	mi := &file_apps_im_rpc_im_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChatLogReadDetailsReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChatLogReadDetailsReq) ProtoMessage() {}
+
+func (x *GetChatLogReadDetailsReq) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_im_rpc_im_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChatLogReadDetailsReq.ProtoReflect.Descriptor instead.
+func (*GetChatLogReadDetailsReq) Descriptor() ([]byte, []int) {
+	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetChatLogReadDetailsReq) GetMsgId() string {
+	if x != nil {
+		return x.MsgId
+	}
+	return ""
+}
+
+type GetChatLogReadDetailsResp struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ReadCount       int64                  `protobuf:"varint,1,opt,name=readCount,proto3" json:"readCount,omitempty"`
+	UnreadCount     int64                  `protobuf:"varint,2,opt,name=unreadCount,proto3" json:"unreadCount,omitempty"`
+	ReadUserIds     []string               `protobuf:"bytes,3,rep,name=readUserIds,proto3" json:"readUserIds,omitempty"`
+	UnreadUserIds   []string               `protobuf:"bytes,4,rep,name=unreadUserIds,proto3" json:"unreadUserIds,omitempty"`
+	DetailAvailable bool                   `protobuf:"varint,5,opt,name=detailAvailable,proto3" json:"detailAvailable,omitempty"`
+	Message         *ChatLog               `protobuf:"bytes,6,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetChatLogReadDetailsResp) Reset() {
+	*x = GetChatLogReadDetailsResp{}
+	mi := &file_apps_im_rpc_im_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChatLogReadDetailsResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChatLogReadDetailsResp) ProtoMessage() {}
+
+func (x *GetChatLogReadDetailsResp) ProtoReflect() protoreflect.Message {
+	mi := &file_apps_im_rpc_im_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChatLogReadDetailsResp.ProtoReflect.Descriptor instead.
+func (*GetChatLogReadDetailsResp) Descriptor() ([]byte, []int) {
+	return file_apps_im_rpc_im_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetChatLogReadDetailsResp) GetReadCount() int64 {
+	if x != nil {
+		return x.ReadCount
+	}
+	return 0
+}
+
+func (x *GetChatLogReadDetailsResp) GetUnreadCount() int64 {
+	if x != nil {
+		return x.UnreadCount
+	}
+	return 0
+}
+
+func (x *GetChatLogReadDetailsResp) GetReadUserIds() []string {
+	if x != nil {
+		return x.ReadUserIds
+	}
+	return nil
+}
+
+func (x *GetChatLogReadDetailsResp) GetUnreadUserIds() []string {
+	if x != nil {
+		return x.UnreadUserIds
+	}
+	return nil
+}
+
+func (x *GetChatLogReadDetailsResp) GetDetailAvailable() bool {
+	if x != nil {
+		return x.DetailAvailable
+	}
+	return false
+}
+
+func (x *GetChatLogReadDetailsResp) GetMessage() *ChatLog {
+	if x != nil {
+		return x.Message
 	}
 	return nil
 }
@@ -732,7 +761,7 @@ var File_apps_im_rpc_im_proto protoreflect.FileDescriptor
 
 const file_apps_im_rpc_im_proto_rawDesc = "" +
 	"\n" +
-	"\x14apps/im/rpc/im.proto\x12\x02im\"\x81\x02\n" +
+	"\x14apps/im/rpc/im.proto\x12\x02im\"\xf5\x01\n" +
 	"\aChatLog\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12&\n" +
 	"\x0econversationId\x18\x02 \x01(\tR\x0econversationId\x12\x16\n" +
@@ -743,41 +772,46 @@ const file_apps_im_rpc_im_proto_rawDesc = "" +
 	"msgContent\x18\x06 \x01(\tR\n" +
 	"msgContent\x12\x1a\n" +
 	"\bchatType\x18\a \x01(\x05R\bchatType\x12\x1a\n" +
-	"\bSendTime\x18\b \x01(\x03R\bSendTime\x12\x1c\n" +
-	"\treadUsers\x18\t \x03(\tR\treadUsers\"\xf9\x01\n" +
+	"\bSendTime\x18\b \x01(\x03R\bSendTime\x12\x10\n" +
+	"\x03seq\x18\t \x01(\x03R\x03seq\"\x81\x02\n" +
 	"\fConversation\x12&\n" +
 	"\x0econversationId\x18\x01 \x01(\tR\x0econversationId\x12\x1a\n" +
-	"\bchatType\x18\x02 \x01(\x05R\bchatType\x12\x1a\n" +
-	"\btargetId\x18\x03 \x01(\tR\btargetId\x12\x16\n" +
-	"\x06isShow\x18\x04 \x01(\bR\x06isShow\x12\x10\n" +
-	"\x03seq\x18\x05 \x01(\x03R\x03seq\x12\x14\n" +
-	"\x05total\x18\x06 \x01(\x05R\x05total\x12\x16\n" +
-	"\x06toRead\x18\a \x01(\x05R\x06toRead\x12\x12\n" +
-	"\x04Read\x18\t \x01(\x05R\x04Read\x12\x1d\n" +
-	"\x03msg\x18\b \x01(\v2\v.im.ChatLogR\x03msg\"-\n" +
+	"\bchatType\x18\x02 \x01(\x05R\bchatType\x12\x16\n" +
+	"\x06isShow\x18\x03 \x01(\bR\x06isShow\x12\x1e\n" +
+	"\n" +
+	"currentSeq\x18\x04 \x01(\x03R\n" +
+	"currentSeq\x12 \n" +
+	"\vlastReadSeq\x18\x05 \x01(\x03R\vlastReadSeq\x12 \n" +
+	"\vunreadCount\x18\x06 \x01(\x03R\vunreadCount\x121\n" +
+	"\rlatestMessage\x18\a \x01(\v2\v.im.ChatLogR\rlatestMessage\"-\n" +
 	"\x13GetConversationsReq\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\"\xc9\x01\n" +
 	"\x14GetConversationsResp\x12Z\n" +
 	"\x10conversationList\x18\x02 \x03(\v2..im.GetConversationsResp.ConversationListEntryR\x10conversationList\x1aU\n" +
 	"\x15ConversationListEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12&\n" +
-	"\x05value\x18\x02 \x01(\v2\x10.im.ConversationR\x05value:\x028\x01\"\xef\x01\n" +
-	"\x13PutConversationsReq\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
-	"\x06userId\x18\x02 \x01(\tR\x06userId\x12Y\n" +
-	"\x10conversationList\x18\x03 \x03(\v2-.im.PutConversationsReq.ConversationListEntryR\x10conversationList\x1aU\n" +
-	"\x15ConversationListEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12&\n" +
-	"\x05value\x18\x02 \x01(\v2\x10.im.ConversationR\x05value:\x028\x01\"\x16\n" +
-	"\x14PutConversationsResp\"\xab\x01\n" +
+	"\x05value\x18\x02 \x01(\v2\x10.im.ConversationR\x05value:\x028\x01\"\x81\x01\n" +
 	"\rGetChatLogReq\x12&\n" +
-	"\x0econversationId\x18\x01 \x01(\tR\x0econversationId\x12$\n" +
-	"\rstartSendTime\x18\x02 \x01(\x03R\rstartSendTime\x12 \n" +
-	"\vendSendTime\x18\x03 \x01(\x03R\vendSendTime\x12\x14\n" +
-	"\x05count\x18\x04 \x01(\x03R\x05count\x12\x14\n" +
-	"\x05msgId\x18\x05 \x01(\tR\x05msgId\"1\n" +
+	"\x0econversationId\x18\x01 \x01(\tR\x0econversationId\x12\x1c\n" +
+	"\tbeforeSeq\x18\x02 \x01(\x03R\tbeforeSeq\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x03R\x05limit\x12\x14\n" +
+	"\x05msgId\x18\x04 \x01(\tR\x05msgId\"\x91\x01\n" +
 	"\x0eGetChatLogResp\x12\x1f\n" +
-	"\x04List\x18\x01 \x03(\v2\v.im.ChatLogR\x04List\"f\n" +
+	"\x04List\x18\x01 \x03(\v2\v.im.ChatLogR\x04List\x12\x1e\n" +
+	"\n" +
+	"currentSeq\x18\x02 \x01(\x03R\n" +
+	"currentSeq\x12$\n" +
+	"\rnextBeforeSeq\x18\x03 \x01(\x03R\rnextBeforeSeq\x12\x18\n" +
+	"\ahasMore\x18\x04 \x01(\bR\ahasMore\"0\n" +
+	"\x18GetChatLogReadDetailsReq\x12\x14\n" +
+	"\x05msgId\x18\x01 \x01(\tR\x05msgId\"\xf4\x01\n" +
+	"\x19GetChatLogReadDetailsResp\x12\x1c\n" +
+	"\treadCount\x18\x01 \x01(\x03R\treadCount\x12 \n" +
+	"\vunreadCount\x18\x02 \x01(\x03R\vunreadCount\x12 \n" +
+	"\vreadUserIds\x18\x03 \x03(\tR\vreadUserIds\x12$\n" +
+	"\runreadUserIds\x18\x04 \x03(\tR\runreadUserIds\x12(\n" +
+	"\x0fdetailAvailable\x18\x05 \x01(\bR\x0fdetailAvailable\x12%\n" +
+	"\amessage\x18\x06 \x01(\v2\v.im.ChatLogR\amessage\"f\n" +
 	"\x18SetUpUserConversationReq\x12\x16\n" +
 	"\x06SendId\x18\x01 \x01(\tR\x06SendId\x12\x16\n" +
 	"\x06recvId\x18\x02 \x01(\tR\x06recvId\x12\x1a\n" +
@@ -786,13 +820,13 @@ const file_apps_im_rpc_im_proto_rawDesc = "" +
 	"\x1aCreateGroupConversationReq\x12\x18\n" +
 	"\aGroupId\x18\x01 \x01(\tR\aGroupId\x12\x1a\n" +
 	"\bCreateId\x18\x02 \x01(\tR\bCreateId\"\x1d\n" +
-	"\x1bCreateGroupConversationResp2\xf9\x02\n" +
+	"\x1bCreateGroupConversationResp2\x88\x03\n" +
 	"\x02Im\x123\n" +
 	"\n" +
 	"GetChatLog\x12\x11.im.GetChatLogReq\x1a\x12.im.GetChatLogResp\x12T\n" +
 	"\x15SetUpUserConversation\x12\x1c.im.SetUpUserConversationReq\x1a\x1d.im.SetUpUserConversationResp\x12E\n" +
-	"\x10GetConversations\x12\x17.im.GetConversationsReq\x1a\x18.im.GetConversationsResp\x12E\n" +
-	"\x10PutConversations\x12\x17.im.PutConversationsReq\x1a\x18.im.PutConversationsResp\x12Z\n" +
+	"\x10GetConversations\x12\x17.im.GetConversationsReq\x1a\x18.im.GetConversationsResp\x12T\n" +
+	"\x15GetChatLogReadDetails\x12\x1c.im.GetChatLogReadDetailsReq\x1a\x1d.im.GetChatLogReadDetailsResp\x12Z\n" +
 	"\x17CreateGroupConversation\x12\x1e.im.CreateGroupConversationReq\x1a\x1f.im.CreateGroupConversationRespB\x06Z\x04./imb\x06proto3"
 
 var (
@@ -807,45 +841,43 @@ func file_apps_im_rpc_im_proto_rawDescGZIP() []byte {
 	return file_apps_im_rpc_im_proto_rawDescData
 }
 
-var file_apps_im_rpc_im_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_apps_im_rpc_im_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_apps_im_rpc_im_proto_goTypes = []any{
 	(*ChatLog)(nil),                     // 0: im.ChatLog
 	(*Conversation)(nil),                // 1: im.Conversation
 	(*GetConversationsReq)(nil),         // 2: im.GetConversationsReq
 	(*GetConversationsResp)(nil),        // 3: im.GetConversationsResp
-	(*PutConversationsReq)(nil),         // 4: im.PutConversationsReq
-	(*PutConversationsResp)(nil),        // 5: im.PutConversationsResp
-	(*GetChatLogReq)(nil),               // 6: im.GetChatLogReq
-	(*GetChatLogResp)(nil),              // 7: im.GetChatLogResp
+	(*GetChatLogReq)(nil),               // 4: im.GetChatLogReq
+	(*GetChatLogResp)(nil),              // 5: im.GetChatLogResp
+	(*GetChatLogReadDetailsReq)(nil),    // 6: im.GetChatLogReadDetailsReq
+	(*GetChatLogReadDetailsResp)(nil),   // 7: im.GetChatLogReadDetailsResp
 	(*SetUpUserConversationReq)(nil),    // 8: im.SetUpUserConversationReq
 	(*SetUpUserConversationResp)(nil),   // 9: im.SetUpUserConversationResp
 	(*CreateGroupConversationReq)(nil),  // 10: im.CreateGroupConversationReq
 	(*CreateGroupConversationResp)(nil), // 11: im.CreateGroupConversationResp
 	nil,                                 // 12: im.GetConversationsResp.ConversationListEntry
-	nil,                                 // 13: im.PutConversationsReq.ConversationListEntry
 }
 var file_apps_im_rpc_im_proto_depIdxs = []int32{
-	0,  // 0: im.Conversation.msg:type_name -> im.ChatLog
+	0,  // 0: im.Conversation.latestMessage:type_name -> im.ChatLog
 	12, // 1: im.GetConversationsResp.conversationList:type_name -> im.GetConversationsResp.ConversationListEntry
-	13, // 2: im.PutConversationsReq.conversationList:type_name -> im.PutConversationsReq.ConversationListEntry
-	0,  // 3: im.GetChatLogResp.List:type_name -> im.ChatLog
+	0,  // 2: im.GetChatLogResp.List:type_name -> im.ChatLog
+	0,  // 3: im.GetChatLogReadDetailsResp.message:type_name -> im.ChatLog
 	1,  // 4: im.GetConversationsResp.ConversationListEntry.value:type_name -> im.Conversation
-	1,  // 5: im.PutConversationsReq.ConversationListEntry.value:type_name -> im.Conversation
-	6,  // 6: im.Im.GetChatLog:input_type -> im.GetChatLogReq
-	8,  // 7: im.Im.SetUpUserConversation:input_type -> im.SetUpUserConversationReq
-	2,  // 8: im.Im.GetConversations:input_type -> im.GetConversationsReq
-	4,  // 9: im.Im.PutConversations:input_type -> im.PutConversationsReq
-	10, // 10: im.Im.CreateGroupConversation:input_type -> im.CreateGroupConversationReq
-	7,  // 11: im.Im.GetChatLog:output_type -> im.GetChatLogResp
-	9,  // 12: im.Im.SetUpUserConversation:output_type -> im.SetUpUserConversationResp
-	3,  // 13: im.Im.GetConversations:output_type -> im.GetConversationsResp
-	5,  // 14: im.Im.PutConversations:output_type -> im.PutConversationsResp
-	11, // 15: im.Im.CreateGroupConversation:output_type -> im.CreateGroupConversationResp
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	4,  // 5: im.Im.GetChatLog:input_type -> im.GetChatLogReq
+	8,  // 6: im.Im.SetUpUserConversation:input_type -> im.SetUpUserConversationReq
+	2,  // 7: im.Im.GetConversations:input_type -> im.GetConversationsReq
+	6,  // 8: im.Im.GetChatLogReadDetails:input_type -> im.GetChatLogReadDetailsReq
+	10, // 9: im.Im.CreateGroupConversation:input_type -> im.CreateGroupConversationReq
+	5,  // 10: im.Im.GetChatLog:output_type -> im.GetChatLogResp
+	9,  // 11: im.Im.SetUpUserConversation:output_type -> im.SetUpUserConversationResp
+	3,  // 12: im.Im.GetConversations:output_type -> im.GetConversationsResp
+	7,  // 13: im.Im.GetChatLogReadDetails:output_type -> im.GetChatLogReadDetailsResp
+	11, // 14: im.Im.CreateGroupConversation:output_type -> im.CreateGroupConversationResp
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_apps_im_rpc_im_proto_init() }
@@ -859,7 +891,7 @@ func file_apps_im_rpc_im_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apps_im_rpc_im_proto_rawDesc), len(file_apps_im_rpc_im_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

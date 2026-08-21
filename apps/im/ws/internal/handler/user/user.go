@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
-	"easy-chat/ccg-chat/apps/im/ws/websocket"
-	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
+	"ccg-chat/apps/im/ws/internal/svc"
+	"ccg-chat/apps/im/ws/websocket"
+	"ccg-chat/apps/social/rpc/socialclient"
 )
 
 const friendListTimeout = 5 * time.Second

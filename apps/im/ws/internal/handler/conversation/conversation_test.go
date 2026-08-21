@@ -3,6 +3,7 @@ package conversation
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,34 +11,37 @@ import (
 	"testing"
 	"time"
 
-	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
-	"easy-chat/ccg-chat/apps/im/ws/websocket"
-	"easy-chat/ccg-chat/apps/task/mq/mq"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/wuid"
+	"ccg-chat/apps/im/ws/internal/svc"
+	"ccg-chat/apps/im/ws/websocket"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/imcontract"
+	"ccg-chat/pkg/wuid"
 
 	gorillaws "github.com/gorilla/websocket"
+	"github.com/segmentio/kafka-go"
 )
 
 // fakeChatPusher 替身 Kafka 推送端：只记录被推送的消息，不发网络请求。
 type fakeChatPusher struct {
 	mu   sync.Mutex
-	msgs []*mq.MsgChatTransfer
+	msgs []*imcontract.ChatCommand
 }
 
-func (f *fakeChatPusher) Push(_ context.Context, msg *mq.MsgChatTransfer) error {
+func (f *fakeChatPusher) PublishJSON(_ context.Context, _ string, value any, _ ...kafka.Header) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.msgs = append(f.msgs, msg)
+	msg, ok := value.(imcontract.ChatCommand)
+	if !ok {
+		return errors.New("unexpected message type")
+	}
+	f.msgs = append(f.msgs, &msg)
 	return nil
 }
 
-func (f *fakeChatPusher) Close() error { return nil }
-
-func (f *fakeChatPusher) pushed() []*mq.MsgChatTransfer {
+func (f *fakeChatPusher) pushed() []*imcontract.ChatCommand {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]*mq.MsgChatTransfer(nil), f.msgs...)
+	return append([]*imcontract.ChatCommand(nil), f.msgs...)
 }
 
 type uidAuth struct{}
@@ -49,7 +53,7 @@ func (a *uidAuth) UserId(r *http.Request) string                    { return r.H
 // 握手鉴权 -> 路由分发 -> 发送者校验 -> Kafka 推送 -> accepted 回执。
 func TestChatSingleChatEndToEnd(t *testing.T) {
 	pusher := &fakeChatPusher{}
-	svcCtx := &svc.ServiceContext{MsgChatTransferClient: pusher}
+	svcCtx := &svc.ServiceContext{ChatProducer: pusher}
 
 	srv := websocket.NewServer("127.0.0.1:0",
 		websocket.WithServerAuthentication(&uidAuth{}),
@@ -79,10 +83,10 @@ func TestChatSingleChatEndToEnd(t *testing.T) {
 		"id":        "f1",
 		"method":    "conversation.chat",
 		"data": map[string]interface{}{
-			"recvId":   "u2",
-			"chatType": int(constants.SingleChatType),
+			"recvId":      "u2",
+			"chatType":    int(constants.SingleChatType),
+			"clientMsgId": "cm1",
 			"msg": map[string]interface{}{
-				"msgId":   "cm1",
 				"mType":   1,
 				"content": "hello",
 			},
@@ -121,8 +125,8 @@ func TestChatSingleChatEndToEnd(t *testing.T) {
 		t.Fatalf("pushed %d messages, want 1", len(msgs))
 	}
 	got := msgs[0]
-	if got.SendId != "u1" || got.RecvId != "u2" || got.ClientMsgId != "cm1" ||
-		got.ConversationId != wantConv || got.Content != "hello" {
+	if got.SendID != "u1" || got.RecvID != "u2" || got.ClientMsgID != "cm1" ||
+		got.ConversationID != wantConv || got.Content != "hello" {
 		t.Fatalf("unexpected pushed message: %+v", got)
 	}
 }
@@ -131,7 +135,7 @@ func TestChatSingleChatEndToEnd(t *testing.T) {
 // 网关回错误帧而不是静默推送。
 func TestChatRequiresClientMsgId(t *testing.T) {
 	pusher := &fakeChatPusher{}
-	svcCtx := &svc.ServiceContext{MsgChatTransferClient: pusher}
+	svcCtx := &svc.ServiceContext{ChatProducer: pusher}
 
 	srv := websocket.NewServer("127.0.0.1:0",
 		websocket.WithServerAuthentication(&uidAuth{}),

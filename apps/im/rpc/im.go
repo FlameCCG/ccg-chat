@@ -3,12 +3,12 @@ package main
 import (
 	"flag"
 
-	"easy-chat/ccg-chat/apps/im/rpc/im"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/config"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/server"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/svc"
-	"easy-chat/ccg-chat/pkg/configserver"
-	"easy-chat/ccg-chat/pkg/interceptor/rpcserver"
+	"ccg-chat/apps/im/rpc/im"
+	"ccg-chat/apps/im/rpc/internal/config"
+	"ccg-chat/apps/im/rpc/internal/server"
+	"ccg-chat/apps/im/rpc/internal/svc"
+	"ccg-chat/pkg/configserver"
+	"ccg-chat/pkg/interceptor/rpcserver"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"

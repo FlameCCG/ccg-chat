@@ -2,12 +2,12 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/im/rpc/imclient"
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/apps/im/rpc/imclient"
+	"ccg-chat/pkg/ctxdata"
 	"github.com/jinzhu/copier"
 
-	"easy-chat/ccg-chat/apps/im/api/internal/svc"
-	"easy-chat/ccg-chat/apps/im/api/internal/types"
+	"ccg-chat/apps/im/api/internal/svc"
+	"ccg-chat/apps/im/api/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

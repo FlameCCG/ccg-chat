@@ -6,7 +6,7 @@ package handler
 import (
 	"net/http"
 
-	"easy-chat/ccg-chat/apps/im/api/internal/svc"
+	"ccg-chat/apps/im/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
 )
@@ -31,12 +31,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodGet,
 				Path:    "/conversation",
 				Handler: getConversationsHandler(serverCtx),
-			},
-			{
-				// 更新会话
-				Method:  http.MethodPut,
-				Path:    "/conversation",
-				Handler: putConversationsHandler(serverCtx),
 			},
 			{
 				// 建立会话

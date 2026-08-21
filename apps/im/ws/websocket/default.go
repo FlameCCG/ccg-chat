@@ -11,10 +11,13 @@ const (
 	defaultConcurrency            = 10
 	defaultReadLimit              = 64 * 1024
 	defaultReadTimeout            = 60 * time.Second
-	defaultWriteTimeout           = 10 * time.Second
+	defaultWriteTimeout           = 3 * time.Second
 	defaultActivityNotifyInterval = time.Minute
+	defaultSessionRefreshInterval = 30 * time.Second
 	defaultMaxPendingMessages     = 256
 	defaultMessageQueueSize       = 256
+	defaultOutboundQueueSize      = 128
+	defaultOutboundQueueBytes     = 1 << 20
 	defaultHTTPReadHeaderTimeout  = 10 * time.Second
 	defaultHTTPReadTimeout        = 60 * time.Second
 	defaultHTTPWriteTimeout       = 60 * time.Second

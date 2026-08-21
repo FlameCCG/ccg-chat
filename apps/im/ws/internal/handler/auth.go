@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
-	"easy-chat/ccg-chat/pkg/ctxdata"
+	"ccg-chat/apps/im/ws/internal/svc"
+	"ccg-chat/pkg/ctxdata"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -36,7 +36,6 @@ func (J *JWTAuth) Auth(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	*r = *r.WithContext(context.WithValue(r.Context(), ctxdata.Identify, uid))
-	J.Infof("websocket authenticated")
 	return true
 }
 
@@ -49,6 +48,12 @@ func (J *JWTAuth) UserId(r *http.Request) string {
 // 缺失前缀时整个头值视作令牌。
 func parseBearerToken(r *http.Request, secret string) (jwt.MapClaims, error) {
 	tok := r.Header.Get("Authorization")
+	if tok == "" {
+		tok = r.Header.Get("token")
+	}
+	if tok == "" {
+		tok = r.URL.Query().Get("token")
+	}
 	if len(tok) > 6 && strings.EqualFold(tok[0:7], "bearer ") {
 		tok = tok[7:]
 	}

@@ -3,197 +3,174 @@ package conversation
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
-	"easy-chat/ccg-chat/apps/im/ws/internal/svc"
-	"easy-chat/ccg-chat/apps/im/ws/websocket"
-	"easy-chat/ccg-chat/apps/im/ws/ws"
-	"easy-chat/ccg-chat/apps/social/rpc/socialclient"
-	"easy-chat/ccg-chat/apps/task/mq/mq"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/wuid"
+	"ccg-chat/apps/im/ws/internal/svc"
+	"ccg-chat/apps/im/ws/websocket"
+	"ccg-chat/apps/im/ws/ws"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/imcontract"
+	"ccg-chat/pkg/wuid"
 	"github.com/mitchellh/mapstructure"
 )
 
-const membershipCheckTimeout = 5 * time.Second
+const (
+	membershipCheckTimeout = 5 * time.Second
+	maxMessageContentBytes = 16 << 10
+	maxClientMessageID     = 64
+)
 
-func Chat(svc *svc.ServiceContext) websocket.HandlerFunc {
+func Chat(svcCtx *svc.ServiceContext) websocket.HandlerFunc {
 	return func(srv *websocket.Server, conn *websocket.Conn, msg *websocket.Message) {
+		started := time.Now()
 		var data ws.Chat
-		if err := mapstructure.Decode(msg.Data, &data); err != nil {
-			srv.Send(websocket.NewErrMessage(err), conn)
+		if err := decodeChat(msg.Data, &data); err != nil {
+			_ = srv.Send(websocket.NewErrMessage(err), conn)
 			return
 		}
-		if err := validateSender(srv, conn, svc, &data); err != nil {
-			srv.Send(websocket.NewErrMessage(err), conn)
+		if data.ClientMsgId == "" || len(data.ClientMsgId) > maxClientMessageID {
+			_ = srv.Send(websocket.NewErrMessage(errors.New("clientMsgId is required and must not exceed 64 bytes")), conn)
 			return
 		}
-
-		clientMsgId := data.Msg.MsgId
-		if clientMsgId == "" {
-			clientMsgId = msg.Id
-		}
-		if clientMsgId == "" {
-			srv.Send(websocket.NewErrMessage(errors.New("msg.msgId/clientMsgId is required for idempotent delivery")), conn)
+		if len(data.Msg.Content) > maxMessageContentBytes {
+			_ = srv.Send(websocket.NewErrMessage(errors.New("message content exceeds 16KiB")), conn)
 			return
 		}
-
-		err := svc.MsgChatTransferClient.Push(context.Background(), &mq.MsgChatTransfer{
-			ConversationId: data.ConversationId,
-			ChatType:       data.ChatType,
-			SendId:         conn.Uid,
-			RecvId:         data.RecvId,
-			SendTime:       time.Now().UnixNano(),
-			MType:          data.Msg.MType,
-			Content:        data.Msg.Content,
-			ClientMsgId:    clientMsgId,
-		})
+		if !svcCtx.AllowUserChat(conn.Uid) || (data.ChatType == constants.GroupChatType && !svcCtx.AllowGroupChat(data.RecvId)) {
+			_ = srv.Send(websocket.NewErrMessage(errors.New("message rate limit exceeded")), conn)
+			return
+		}
+		memberVersion, err := validateSender(conn, svcCtx, &data)
 		if err != nil {
-			srv.Send(websocket.NewErrMessage(err), conn)
+			_ = srv.Send(websocket.NewErrMessage(err), conn)
 			return
 		}
-
-		// Transport ACK (if enabled) only means the frame reached the WS
-		// server. This business frame tells the client that Kafka accepted
-		// the message; persisted receipt follows from the consumer.
+		command := imcontract.ChatCommand{
+			ConversationID: data.ConversationId, ChatType: data.ChatType,
+			SendID: conn.Uid, RecvID: data.RecvId, ClientMsgID: data.ClientMsgId,
+			MessageType: data.Msg.MType, Content: data.Msg.Content,
+			SendTime: time.Now().UnixNano(), MemberVersion: memberVersion,
+		}
+		pubCtx, cancelPub := context.WithTimeout(context.Background(), 5*time.Second)
+		err = svcCtx.ChatProducer.PublishJSON(pubCtx, command.ConversationID, command)
+		cancelPub()
+		if err != nil {
+			_ = srv.Send(websocket.NewErrMessage(err), conn)
+			return
+		}
+		acceptedLatency.Observe(time.Since(started).Milliseconds(), fmt.Sprint(int(data.ChatType)))
 		_ = srv.Send(&websocket.Message{
-			FrameType: websocket.FrameData,
-			Method:    "conversation.accepted",
+			FrameType: websocket.FrameData, Method: "conversation.accepted",
 			Data: ws.ChatReceipt{
-				ClientMsgId:    clientMsgId,
-				ConversationId: data.ConversationId,
-				Status:         "accepted",
+				ClientMsgId: data.ClientMsgId, ConversationId: data.ConversationId, Status: "accepted",
 			},
 		}, conn)
 	}
 }
 
-func MarkRead(svc *svc.ServiceContext) websocket.HandlerFunc {
+func MarkRead(svcCtx *svc.ServiceContext) websocket.HandlerFunc {
 	return func(srv *websocket.Server, conn *websocket.Conn, msg *websocket.Message) {
 		var data ws.MarkRead
-		if err := mapstructure.Decode(msg.Data, &data); err != nil {
-			srv.Send(websocket.NewErrMessage(err), conn)
+		if err := decodeMarkRead(msg.Data, &data); err != nil {
+			_ = srv.Send(websocket.NewErrMessage(err), conn)
 			return
 		}
-		if conn.Uid == "" {
-			srv.Send(websocket.NewErrMessage(errors.New("unauthorized connection")), conn)
+		if conn.Uid == "" || data.ConversationId == "" || data.LastReadSeq <= 0 {
+			_ = srv.Send(websocket.NewErrMessage(errors.New("conversationId and positive lastReadSeq are required")), conn)
 			return
 		}
-		if len(data.MsgIds) == 0 {
+		if !svcCtx.AllowRead(conn.Uid) {
+			_ = srv.Send(websocket.NewErrMessage(errors.New("read cursor rate limit exceeded")), conn)
 			return
 		}
 		switch data.ChatType {
 		case constants.SingleChatType:
-			if data.RecvId == "" {
-				srv.Send(websocket.NewErrMessage(errors.New("recvId is required")), conn)
+			if data.RecvId == "" || wuid.CombineId(conn.Uid, data.RecvId) != data.ConversationId {
+				_ = srv.Send(websocket.NewErrMessage(errors.New("invalid single conversation")), conn)
 				return
 			}
-			data.ConversationId = wuid.CombineId(conn.Uid, data.RecvId)
 		case constants.GroupChatType:
-			if data.RecvId == "" {
-				data.RecvId = data.ConversationId
-			}
-			if data.RecvId == "" {
-				srv.Send(websocket.NewErrMessage(errors.New("groupId is required")), conn)
-				return
-			}
-			data.ConversationId = data.RecvId
-			ctx, cancel := context.WithTimeout(context.Background(), membershipCheckTimeout)
-			defer cancel()
-			ok, err := isGroupMember(ctx, svc, data.ConversationId, conn.Uid)
-			if err != nil {
-				srv.Send(websocket.NewErrMessage(errors.New("failed to verify group membership")), conn)
-				return
-			}
-			if !ok {
-				srv.Send(websocket.NewErrMessage(errors.New("not a member of this group")), conn)
+			ctx, cancel := context.WithTimeout(conn.Context(), membershipCheckTimeout)
+			member, _, err := svcCtx.CheckGroupMember(ctx, data.ConversationId, conn.Uid)
+			cancel()
+			if err != nil || !member {
+				_ = srv.Send(websocket.NewErrMessage(errors.New("not a member of this group")), conn)
 				return
 			}
 		default:
-			srv.Send(websocket.NewErrMessage(errors.New("invalid chat type")), conn)
+			_ = srv.Send(websocket.NewErrMessage(errors.New("invalid chat type")), conn)
 			return
 		}
-		err := svc.MsgReadTransferClient.Push(context.Background(), &mq.MsgMarkRead{
-			ChatType:       data.ChatType,
-			ConversationId: data.ConversationId,
-			SendId:         conn.Uid,
-			RecvId:         data.RecvId,
-			MsgIds:         data.MsgIds,
-		})
+		command := imcontract.ReadCommand{
+			ConversationID: data.ConversationId, ChatType: data.ChatType,
+			UserID: conn.Uid, LastReadSeq: data.LastReadSeq,
+		}
+		readCtx, cancelRead := context.WithTimeout(context.Background(), 5*time.Second)
+		err := svcCtx.ReadProducer.PublishJSON(readCtx, data.ConversationId+":"+conn.Uid, command)
+		cancelRead()
 		if err != nil {
-			srv.Send(websocket.NewErrMessage(err), conn)
-			return
+			_ = srv.Send(websocket.NewErrMessage(err), conn)
 		}
 	}
 }
 
-// Persisted is invoked by the task-mq consumer through the system WS client
-// after the chat log has been durably written. It routes the receipt back to
-// the sender's live connection, if any.
-func Persisted(svc *svc.ServiceContext) websocket.HandlerFunc {
-	return func(srv *websocket.Server, conn *websocket.Conn, msg *websocket.Message) {
-		if conn.Uid != constants.SYSTEM_ROOT_UID {
-			return
-		}
-		var receipt ws.ChatReceipt
-		if err := mapstructure.Decode(msg.Data, &receipt); err != nil || receipt.ClientMsgId == "" {
-			srv.Infof("invalid persisted receipt data: %v", msg.Data)
-			return
-		}
-		tconn := srv.GetConn(receipt.SendId)
-		if tconn == nil {
-			return
-		}
-		_ = srv.Send(&websocket.Message{
-			FrameType: websocket.FrameData,
-			Method:    "conversation.persisted",
-			Data:      receipt,
-		}, tconn)
+func validateSender(conn *websocket.Conn, svcCtx *svc.ServiceContext, data *ws.Chat) (int64, error) {
+	if conn.Uid == "" || data.RecvId == "" {
+		return 0, errors.New("unauthorized connection or missing recvId")
 	}
-}
-
-func validateSender(srv *websocket.Server, conn *websocket.Conn, svc *svc.ServiceContext, data *ws.Chat) error {
-	if conn.Uid == "" {
-		return errors.New("unauthorized connection")
-	}
-	if data.RecvId == "" {
-		return errors.New("recvId is required")
-	}
-
 	switch data.ChatType {
 	case constants.SingleChatType:
 		if data.RecvId == conn.Uid {
-			return errors.New("cannot send message to self")
+			return 0, errors.New("cannot send message to self")
 		}
-		// The server derives the conversation id; a forged id is ignored.
 		data.ConversationId = wuid.CombineId(conn.Uid, data.RecvId)
-		return nil
+		return 0, nil
 	case constants.GroupChatType:
 		data.ConversationId = data.RecvId
-		ctx, cancel := context.WithTimeout(context.Background(), membershipCheckTimeout)
+		ctx, cancel := context.WithTimeout(conn.Context(), membershipCheckTimeout)
 		defer cancel()
-		ok, err := isGroupMember(ctx, svc, data.ConversationId, conn.Uid)
+		member, version, err := svcCtx.CheckGroupMember(ctx, data.ConversationId, conn.Uid)
 		if err != nil {
-			return errors.New("failed to verify group membership")
+			return 0, errors.New("failed to verify group membership")
 		}
-		if !ok {
-			return errors.New("not a member of this group")
+		if !member {
+			return 0, errors.New("not a member of this group")
 		}
-		return nil
+		return version, nil
 	default:
-		return errors.New("invalid chat type")
+		return 0, errors.New("invalid chat type")
 	}
 }
 
-func isGroupMember(ctx context.Context, svc *svc.ServiceContext, groupId, uid string) (bool, error) {
-	users, err := svc.Social.GroupUsers(ctx, &socialclient.GroupUsersReq{GroupId: groupId})
-	if err != nil {
-		return false, err
-	}
-	for _, member := range users.GetList() {
-		if member.GetUserId() == uid {
-			return true, nil
+func decodeChat(input any, target *ws.Chat) error {
+	switch v := input.(type) {
+	case ws.Chat:
+		*target = v
+		return nil
+	case *ws.Chat:
+		if v == nil {
+			return errors.New("nil chat data")
 		}
+		*target = *v
+		return nil
+	default:
+		return mapstructure.Decode(input, target)
 	}
-	return false, nil
+}
+
+func decodeMarkRead(input any, target *ws.MarkRead) error {
+	switch v := input.(type) {
+	case ws.MarkRead:
+		*target = v
+		return nil
+	case *ws.MarkRead:
+		if v == nil {
+			return errors.New("nil mark read data")
+		}
+		*target = *v
+		return nil
+	default:
+		return mapstructure.Decode(input, target)
+	}
 }

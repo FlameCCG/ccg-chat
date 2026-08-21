@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"sync"
@@ -18,6 +19,8 @@ var (
 	ErrAckQueueFull       = errors.New("ack queue full")
 	ErrAckUnknownMessage  = errors.New("ack for unknown message")
 	ErrInvalidFrameForAck = errors.New("only data frames can enter ack queue")
+	ErrOutboundQueueFull  = errors.New("websocket outbound queue full")
+	ErrOutboundBytesFull  = errors.New("websocket outbound byte limit exceeded")
 )
 
 // ackState is the per-message ACK state kept while a connection runs in ACK mode.
@@ -35,12 +38,15 @@ type ackState struct {
 type Conn struct {
 	*websocket.Conn
 
-	Uid string
-	s   *Server
+	Uid       string
+	SessionID string
+	s         *Server
 
 	writeMu   sync.Mutex
 	closeOnce sync.Once
 	done      chan struct{}
+	ctx       context.Context
+	cancel    context.CancelFunc
 
 	// lastActive is an atomic nanosecond timestamp updated on every
 	// successful read or write. keepAlive uses it instead of the old
@@ -48,16 +54,20 @@ type Conn struct {
 	lastActive atomic.Int64
 
 	// lastNotify throttles onActivity dispatches (online-status refresh).
-	lastNotify atomic.Int64
+	lastNotify        atomic.Int64
+	lastWriteDeadline atomic.Int64
 
 	maxConnectionIdle  time.Duration
 	maxPendingMessages int
 
-	messageMu      sync.Mutex
-	readMessage    []*Message
-	readMessageSeq map[string]*ackState
-	messageChan    chan *Message
-	ackNotify      chan struct{}
+	messageMu        sync.Mutex
+	readMessage      []*Message
+	readMessageSeq   map[string]*ackState
+	messageChan      chan *Message
+	ackNotify        chan struct{}
+	outbound         chan []byte
+	outboundBytes    atomic.Int64
+	maxOutboundBytes int64
 
 	disconnectOnce sync.Once
 }
@@ -69,21 +79,81 @@ func NewConn(s *Server, w http.ResponseWriter, r *http.Request) *Conn {
 		s.Errorf("upgrade err: %v", err)
 		return nil
 	}
+	connCtx, cancel := context.WithCancel(context.Background())
 	conn := &Conn{
 		Conn:               c,
 		s:                  s,
 		maxConnectionIdle:  s.opt.maxConnectionIdle,
 		maxPendingMessages: s.opt.maxPendingMessages,
 		done:               make(chan struct{}),
+		ctx:                connCtx,
+		cancel:             cancel,
 		readMessage:        make([]*Message, 0, 2),
 		readMessageSeq:     make(map[string]*ackState, 2),
 		messageChan:        make(chan *Message, s.opt.messageQueueSize),
 		ackNotify:          make(chan struct{}, 1),
+		outbound:           make(chan []byte, s.opt.outboundQueueSize),
+		maxOutboundBytes:   s.opt.outboundQueueBytes,
 	}
+	now := time.Now().UnixNano()
+	conn.lastActive.Store(now)
+	conn.lastNotify.Store(now)
+	conn.lastWriteDeadline.Store(now)
+
+	c.SetPingHandler(func(appData string) error {
+		if s.opt.readTimeout > 0 {
+			_ = c.SetReadDeadline(time.Now().Add(s.opt.readTimeout))
+		}
+		conn.touch()
+		return c.WriteControl(websocket.PongMessage, []byte(appData), time.Now().Add(s.opt.writeTimeout))
+	})
+	c.SetPongHandler(func(appData string) error {
+		if s.opt.readTimeout > 0 {
+			_ = c.SetReadDeadline(time.Now().Add(s.opt.readTimeout))
+		}
+		conn.touch()
+		return nil
+	})
 	conn.SetReadLimit(s.opt.readLimit)
-	conn.touch()
-	go conn.keepAlive()
 	return conn
+}
+
+func (c *Conn) Start() {
+	if c == nil {
+		return
+	}
+	go c.keepAlive()
+}
+
+func (c *Conn) Context() context.Context {
+	if c.ctx == nil {
+		return context.Background()
+	}
+	return c.ctx
+}
+
+func (c *Conn) enqueueOutbound(data []byte) error {
+	if c.Closed() {
+		return ErrConnClosed
+	}
+	size := int64(len(data))
+	if size > c.maxOutboundBytes {
+		return ErrOutboundBytesFull
+	}
+	if c.outboundBytes.Add(size) > c.maxOutboundBytes {
+		c.outboundBytes.Add(-size)
+		return ErrOutboundBytesFull
+	}
+	select {
+	case c.outbound <- data:
+		return nil
+	case <-c.done:
+		c.outboundBytes.Add(-size)
+		return ErrConnClosed
+	default:
+		c.outboundBytes.Add(-size)
+		return ErrOutboundQueueFull
+	}
 }
 
 // touch updates the last-activity timestamp and notifies the server's
@@ -104,8 +174,8 @@ func (c *Conn) touch() {
 	if !c.lastNotify.CompareAndSwap(c.lastNotify.Load(), now) {
 		return
 	}
-	uid := c.Uid
-	go c.s.opt.onActivity(uid)
+	uid, sessionID := c.Uid, c.SessionID
+	go c.s.opt.onActivity(uid, sessionID)
 }
 
 // Closed reports whether the connection has been closed or the server has
@@ -230,8 +300,19 @@ func (c *Conn) Close() error {
 	var err error
 	c.closeOnce.Do(func() {
 		close(c.done)
+		if c.cancel != nil {
+			c.cancel()
+		}
 		if c.Conn != nil {
 			err = c.Conn.Close()
+		}
+		for {
+			select {
+			case data := <-c.outbound:
+				c.outboundBytes.Add(-int64(len(data)))
+			default:
+				return
+			}
 		}
 	})
 	return err
@@ -240,12 +321,19 @@ func (c *Conn) Close() error {
 // WriteMessage serializes writes and updates the last-activity timestamp
 // only after a successful write.
 func (c *Conn) WriteMessage(msgType int, data []byte) error {
+	return c.writeFrame(msgType, data)
+}
+
+func (c *Conn) writeFrame(msgType int, data []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 
 	if c.s != nil && c.s.opt.writeTimeout > 0 {
-		_ = c.Conn.SetWriteDeadline(time.Now().Add(c.s.opt.writeTimeout))
-		defer c.Conn.SetWriteDeadline(time.Time{})
+		now := time.Now().UnixNano()
+		if now-c.lastWriteDeadline.Load() > int64(time.Second) {
+			_ = c.Conn.SetWriteDeadline(time.Now().Add(c.s.opt.writeTimeout))
+			c.lastWriteDeadline.Store(now)
+		}
 	}
 	if err := c.Conn.WriteMessage(msgType, data); err != nil {
 		return err
@@ -258,22 +346,46 @@ func (c *Conn) WriteMessage(msgType int, data []byte) error {
 // has a valid lastActive value and never treats an empty timestamp as
 // "just read", so silent connections are actually recycled.
 func (c *Conn) keepAlive() {
-	if c.maxConnectionIdle <= 0 {
-		return
+	var idleTimer *time.Timer
+	var idle <-chan time.Time
+	if c.maxConnectionIdle > 0 {
+		idleTimer = time.NewTimer(c.maxConnectionIdle)
+		idle = idleTimer.C
+		defer idleTimer.Stop()
 	}
-	idleTimer := time.NewTimer(c.maxConnectionIdle)
-	defer idleTimer.Stop()
+	refreshTimer := time.NewTimer(sessionRefreshDelay(c.s.opt.sessionRefreshInterval, c.SessionID))
+	defer refreshTimer.Stop()
 	for {
 		select {
-		case <-idleTimer.C:
+		case <-idle:
 			idleFor := time.Since(time.Unix(0, c.lastActive.Load()))
 			if idleFor >= c.maxConnectionIdle {
 				c.s.Close(c)
 				return
 			}
 			idleTimer.Reset(c.maxConnectionIdle - idleFor)
+		case <-refreshTimer.C:
+			if c.s.opt.onActivity != nil && c.Uid != "" {
+				go c.s.opt.onActivity(c.Uid, c.SessionID)
+			}
+			refreshTimer.Reset(sessionRefreshDelay(c.s.opt.sessionRefreshInterval, c.SessionID))
 		case <-c.done:
 			return
 		}
 	}
+}
+
+func sessionRefreshDelay(base time.Duration, sessionID string) time.Duration {
+	if base <= 0 {
+		base = defaultSessionRefreshInterval
+	}
+	var seed int64
+	for index := 0; index < len(sessionID); index++ {
+		seed = seed*33 + int64(sessionID[index])
+	}
+	jitterRange := base / 10
+	if jitterRange <= 0 {
+		return base
+	}
+	return base - jitterRange + time.Duration(seed%int64(2*jitterRange))
 }

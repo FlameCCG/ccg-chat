@@ -3,14 +3,15 @@ package logic
 import (
 	"context"
 
-	"easy-chat/ccg-chat/apps/im/rpc/im"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/ctxdata"
-	"easy-chat/ccg-chat/pkg/xerr"
+	"ccg-chat/apps/im/rpc/im"
+	"ccg-chat/apps/social/rpc/socialclient"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/ctxdata"
+	"ccg-chat/pkg/xerr"
 	pkgErr "github.com/pkg/errors"
 
-	"easy-chat/ccg-chat/apps/im/api/internal/svc"
-	"easy-chat/ccg-chat/apps/im/api/internal/types"
+	"ccg-chat/apps/im/api/internal/svc"
+	"ccg-chat/apps/im/api/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -44,6 +45,13 @@ func (l *SetUpUserConversationLogic) SetUpUserConversation(req *types.SetUpUserC
 		if uid != req.SendId {
 			return nil, pkgErr.Wrapf(xerr.NewForbiddenErr("只能为自己所在的会话建立会话记录"),
 				"caller %s is not sendId: %s", uid, req.SendId)
+		}
+		membership, memberErr := l.svcCtx.Social.CheckGroupMember(l.ctx, &socialclient.CheckGroupMemberReq{
+			GroupId: req.RecvId, UserId: uid,
+		})
+		if memberErr != nil || !membership.GetIsMember() {
+			return nil, pkgErr.Wrapf(xerr.NewForbiddenErr("用户不属于该群组"),
+				"caller %s is not member of group %s", uid, req.RecvId)
 		}
 	default:
 		return nil, pkgErr.Wrapf(xerr.NewParamErr("无效的聊天类型"), "invalid chat type %d", req.ChatType)

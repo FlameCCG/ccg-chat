@@ -2,12 +2,11 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/pkg/xerr"
-	"github.com/pkg/errors"
+	"fmt"
 
-	"easy-chat/ccg-chat/apps/im/rpc/im"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/svc"
-
+	"ccg-chat/apps/im/immodels"
+	"ccg-chat/apps/im/rpc/im"
+	"ccg-chat/apps/im/rpc/internal/svc"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -18,53 +17,39 @@ type GetChatLogLogic struct {
 }
 
 func NewGetChatLogLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetChatLogLogic {
-	return &GetChatLogLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetChatLogLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// 获取会话记录
 func (l *GetChatLogLogic) GetChatLog(in *im.GetChatLogReq) (*im.GetChatLogResp, error) {
-	// 根据id
-	if in.MsgId != "" {
-		chatLog, err := l.svcCtx.ChatLogModel.FindOne(l.ctx, in.MsgId)
+	if in.GetMsgId() != "" {
+		message, err := l.svcCtx.MessageStore.GetMessage(l.ctx, in.GetMsgId())
 		if err != nil {
-			return nil, errors.Wrapf(xerr.NewDBErr(), "find chatlog by msgId err: %v,req: %v", err, in)
+			return nil, fmt.Errorf("finding chat message: %w", err)
 		}
-		return &im.GetChatLogResp{List: []*im.ChatLog{
-			{
-				Id:             chatLog.ID.Hex(),
-				ConversationId: chatLog.ConversationId,
-				SendId:         chatLog.SendId,
-				RecvId:         chatLog.RecvId,
-				MsgType:        int32(chatLog.MsgType),
-				MsgContent:     chatLog.MsgContent,
-				ChatType:       int32(chatLog.ChatType),
-				SendTime:       chatLog.SendTime,
-				ReadUsers:      chatLog.ReadUsers,
-			},
-		}}, nil
+		return &im.GetChatLogResp{List: []*im.ChatLog{chatLogToRPC(message)}}, nil
 	}
-	// 根据时间段查询
-	chatLogs, err := l.svcCtx.ChatLogModel.ListBySendTime(l.ctx, in.ConversationId, in.StartSendTime, in.EndSendTime, in.Count)
+	history, err := l.svcCtx.MessageStore.ListHistory(l.ctx, in.GetConversationId(), in.GetBeforeSeq(), in.GetLimit())
 	if err != nil {
-		return nil, errors.Wrapf(xerr.NewDBErr(), "find chatlog by ListBySendTime err: %v,req: %v", err, in)
+		return nil, fmt.Errorf("listing chat history: %w", err)
 	}
-	res := make([]*im.ChatLog, 0, len(chatLogs))
-	for _, chatLog := range chatLogs {
-		res = append(res, &im.ChatLog{
-			Id:             chatLog.ID.Hex(),
-			ConversationId: chatLog.ConversationId,
-			SendId:         chatLog.SendId,
-			RecvId:         chatLog.RecvId,
-			MsgType:        int32(chatLog.MsgType),
-			MsgContent:     chatLog.MsgContent,
-			ChatType:       int32(chatLog.ChatType),
-			SendTime:       chatLog.SendTime,
-			ReadUsers:      chatLog.ReadUsers,
-		})
+	messages := make([]*im.ChatLog, 0, len(history.List))
+	for _, message := range history.List {
+		messages = append(messages, chatLogToRPC(message))
 	}
-	return &im.GetChatLogResp{List: res}, nil
+	return &im.GetChatLogResp{
+		List: messages, CurrentSeq: history.CurrentSeq,
+		NextBeforeSeq: history.NextBeforeSeq, HasMore: history.HasMore,
+	}, nil
+}
+
+func chatLogToRPC(message *immodels.ChatLog) *im.ChatLog {
+	if message == nil {
+		return nil
+	}
+	return &im.ChatLog{
+		Id: message.ID.Hex(), ConversationId: message.ConversationId,
+		SendId: message.SendId, RecvId: message.RecvId,
+		MsgType: int32(message.MsgType), MsgContent: message.MsgContent,
+		ChatType: int32(message.ChatType), SendTime: message.SendTime, Seq: message.Seq,
+	}
 }

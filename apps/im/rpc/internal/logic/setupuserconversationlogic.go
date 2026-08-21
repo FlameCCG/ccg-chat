@@ -2,14 +2,13 @@ package logic
 
 import (
 	"context"
-	"easy-chat/ccg-chat/apps/im/immodels"
-	"easy-chat/ccg-chat/apps/im/rpc/im"
-	"easy-chat/ccg-chat/apps/im/rpc/internal/svc"
-	"easy-chat/ccg-chat/pkg/constants"
-	"easy-chat/ccg-chat/pkg/wuid"
-	"easy-chat/ccg-chat/pkg/xerr"
-	"github.com/pkg/errors"
+	"fmt"
 
+	"ccg-chat/apps/im/immodels"
+	"ccg-chat/apps/im/rpc/im"
+	"ccg-chat/apps/im/rpc/internal/svc"
+	"ccg-chat/pkg/constants"
+	"ccg-chat/pkg/wuid"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -20,71 +19,40 @@ type SetUpUserConversationLogic struct {
 }
 
 func NewSetUpUserConversationLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SetUpUserConversationLogic {
-	return &SetUpUserConversationLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &SetUpUserConversationLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// 建立会话: 群聊, 私聊
 func (l *SetUpUserConversationLogic) SetUpUserConversation(in *im.SetUpUserConversationReq) (*im.SetUpUserConversationResp, error) {
-
-	switch constants.ChatType(in.ChatType) {
+	chatType := constants.ChatType(in.GetChatType())
+	var conversationID string
+	switch chatType {
 	case constants.SingleChatType:
-		// 生成会话的id
-		coversationId := wuid.CombineId(in.SendId, in.RecvId)
-		// 验证过是否建立过会话
-		conversation, err := l.svcCtx.ConversationModel.FindOne(l.ctx, coversationId)
-		if err != nil {
-			if errors.Is(err, immodels.ErrNotFound) {
-				// 建立会话
-				err = l.svcCtx.ConversationModel.Insert(l.ctx, &immodels.Conversation{
-					ConversationId: coversationId,
-					ChatType:       constants.SingleChatType,
-				})
-				if err != nil {
-					return nil, errors.Wrapf(xerr.NewDBErr(),
-						"SetUpUserConversationLogic.SetUpUserConversation Insert conversation error: %v,req:%v", err, in)
-				}
-			} else {
-				return nil, errors.Wrapf(xerr.NewDBErr(),
-					"SetUpUserConversationLogic.SetUpUserConversation FindOne conversation error: %v,req:%v", err, in)
-			}
-		} else if conversation != nil {
-			return &im.SetUpUserConversationResp{}, nil
-		}
-		// 建立用户的会话记录
-		err = l.setUpUserConversation(coversationId, in.SendId, in.RecvId, constants.SingleChatType, true)
-		if err != nil {
-			return nil, err
-		}
-		err = l.setUpUserConversation(coversationId, in.RecvId, in.SendId, constants.SingleChatType, false)
-		if err != nil {
-			return nil, err
-		}
+		conversationID = wuid.CombineId(in.GetSendId(), in.GetRecvId())
 	case constants.GroupChatType:
-		err := l.setUpUserConversation(in.RecvId, in.SendId, in.RecvId, constants.GroupChatType, true)
-		if err != nil {
+		conversationID = in.GetRecvId()
+	default:
+		return nil, fmt.Errorf("invalid chat type %d", in.GetChatType())
+	}
+	conversation, err := l.svcCtx.MessageStore.EnsureConversation(l.ctx, conversationID, chatType, 0)
+	if err != nil {
+		return nil, fmt.Errorf("ensuring conversation: %w", err)
+	}
+	if err := l.upsertUser(in.GetSendId(), conversation, true); err != nil {
+		return nil, err
+	}
+	if chatType == constants.SingleChatType {
+		if err := l.upsertUser(in.GetRecvId(), conversation, false); err != nil {
 			return nil, err
 		}
 	}
 	return &im.SetUpUserConversationResp{}, nil
 }
 
-// 建立用户的会话记录
-func (l *SetUpUserConversationLogic) setUpUserConversation(conversationId, userId, recvId string,
-	chatType constants.ChatType, isShow bool) error {
-	// 每个用户与会话组合独占一条文档；复合唯一索引和 upsert 保证
-	// 并发建会话幂等，也不会再发生聚合文档互相覆盖。
-	err := l.svcCtx.ConversationsModel.UpsertConversation(l.ctx, userId, &immodels.Conversation{
-		ConversationId: conversationId,
-		ChatType:       chatType,
-		IsShow:         isShow,
-	})
-	if err != nil {
-		return errors.Wrapf(xerr.NewDBErr(),
-			"SetUpUserConversationLogic.setUpUserConversation UpsertConversation error: %v,req: %v", err, userId)
+func (l *SetUpUserConversationLogic) upsertUser(userID string, conversation *immodels.Conversation, isShow bool) error {
+	view := *conversation
+	view.IsShow = isShow
+	if err := l.svcCtx.ConversationsModel.UpsertConversation(l.ctx, userID, &view); err != nil {
+		return fmt.Errorf("upserting user conversation: %w", err)
 	}
 	return nil
 }

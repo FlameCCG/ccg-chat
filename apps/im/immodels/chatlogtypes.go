@@ -3,7 +3,7 @@ package immodels
 import (
 	"time"
 
-	"easy-chat/ccg-chat/pkg/constants"
+	"ccg-chat/pkg/constants"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
@@ -18,11 +18,12 @@ type ChatLog struct {
 	MsgFrom        int                `bson:"msgFrom"`
 	MsgType        constants.MType    `bson:"msgType"`
 	ChatType       constants.ChatType `bson:"chatType"`
+	Seq            int64              `bson:"seq"`
+	PayloadHash    string             `bson:"payloadHash"`
 	MsgContent     string             `bson:"msgContent"`
 	SendTime       int64              `bson:"sendTime"`
 	Status         int                `bson:"status"`
-	ReadUsers      []string           `bson:"readUsers,omitempty"`
 	ClientMsgId    string             `bson:"clientMsgId,omitempty"`
-	UpdateAt       time.Time          `bson:"updateAt,omitempty" json:"updateAt,omitempty"`
-	CreateAt       time.Time          `bson:"createAt,omitempty" json:"createAt,omitempty"`
+	UpdateAt       time.Time          `bson:"updatedAt,omitempty" json:"updatedAt,omitempty"`
+	CreateAt       time.Time          `bson:"createdAt,omitempty" json:"createdAt,omitempty"`
 }
