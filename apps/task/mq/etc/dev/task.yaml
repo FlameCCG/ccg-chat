@@ -1,51 +1,5 @@
 Name: task.mq
-ListenOn: 0.0.0.0:10091
-MsgChatTransfer:
-  Name: MsgChatTransfer
-  Brokers:
-    - localhost:9092
-  Group: msg-chat-transfer-group
-  Topic: msgChatTransfer
-  Offset: first
-  Consumers: 1
-  # 消费失败时不强制提交位点，未提交的消息会在消费者重启/再均衡后重投，
-  # 避免落库失败导致聊天记录永久丢失（go-queue 默认 true 会直接 commit）。
-  # 永久性错误（畸形 JSON、校验失败）已在 Consume 内部识别：转投死信后跳过，
-  # 不会卡住分区。
-  #
-  # go-queue v1.2.2 的库层语义：Consume 返回 error 只是不提交该条，但
-  # kafka-go 按批次末尾 offset+1 提交位点；若同分区后续消息处理成功并提交了
-  # 更高位点，先前那条孤立失败消息会被一并跳过（只有持续失败到重启/再均衡
-  # 才会真正重投）。因此"单条孤立失败"仍可能丢失，这是库层限制，升级
-  # go-queue 或改用逐条提交语义前无法在应用层完全消除。
-  ForceCommit: false
-
-MsgReadTransfer:
-  Name: MsgReadTransfer
-  Brokers:
-    - localhost:9092
-  Group: msg-read-transfer-group
-  Topic: msgReadTransfer
-  Offset: first
-  Consumers: 1
-  ForceCommit: false
-
-# 死信 topic：永久性错误的原样消息转投至此，供审计与重放
-#（重放 = 把消息重新发布回原 topic）。置空表示禁用。
-DeadLetter:
-  ChatTopic: msgChatTransfer.dead
-  ReadTopic: msgReadTransfer.dead
-
-MsgReadHandler:
-  GroupMsgReadHandler: 1 # 1开启，0关闭
-  GroupMsgReadRecordsDelayTime: 5 # 单位秒，消息记录延迟时间
-  GroupMsgReadRecordsMaxCount: 5 # 最大记录条数
-
-Redisx:
-  Host: localhost:26379
-  Type: node
-  Pass: easy-chat
-
+ListenOn: 127.0.0.1:10091
 SocialRpc:
   Etcd:
     Hosts:
@@ -53,14 +7,22 @@ SocialRpc:
     Key: social.rpc
 
 Mongo:
-  Url: "mongodb://root:easy-chat@127.0.0.1:47017"
-  Db: easy-chat
+  Url: "mongodb://root:ccg-chat@127.0.0.1:47017/?authSource=admin&replicaSet=rs0&directConnection=true&w=1&journal=false&maxPoolSize=200&minPoolSize=50"
+  Db: ccg-chat
 
-Ws:
-  Host: localhost:10090
+Kafka:
+  Brokers:
+    - 127.0.0.1:9092
+  ChatCommandTopic: im.chat.command.v1
+  ReadCommandTopic: im.read.command.v1
+  DeliveryTopic: im.delivery.v1
+  ChatDeadLetter: im.chat.command.v1.dlq
+  ReadDeadLetter: im.read.command.v1.dlq
+  ChatConsumerGroup: im-chat-command-persist-v2
+  ReadConsumerGroup: im-read-command-persist-v2
 
 # Sail 配置中心：删除本段（或置空 ProjectKey）时直接使用本文件运行，
 # 不依赖配置中心；环境变量 SAIL_ETCD_ENDPOINTS / SAIL_PROJECT_KEY 可覆盖此处取值。
 Sail:
   ETCDEndpoints: localhost:3379
-  ProjectKey: 98c6f2c2287f4c73cea3d40ae7ec3ff2
+  ProjectKey: ""

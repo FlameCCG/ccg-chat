@@ -3,10 +3,10 @@ package main
 import (
 	"flag"
 
-	"easy-chat/ccg-chat/apps/task/mq/internal/config"
-	"easy-chat/ccg-chat/apps/task/mq/internal/handler"
-	"easy-chat/ccg-chat/apps/task/mq/internal/svc"
-	"easy-chat/ccg-chat/pkg/configserver"
+	"ccg-chat/apps/task/mq/internal/config"
+	"ccg-chat/apps/task/mq/internal/handler"
+	"ccg-chat/apps/task/mq/internal/svc"
+	"ccg-chat/pkg/configserver"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
@@ -28,8 +28,15 @@ func main() {
 		logx.Errorf("task mq config set up failed: %v", err)
 		return
 	}
-	ctx := svc.NewServiceContext(c)
-	listen := handler.NewListen(ctx)
+	ctx, err := svc.NewServiceContext(c)
+	if err != nil {
+		panic(err)
+	}
+	defer ctx.Stop()
+	listen, err := handler.NewListen(ctx)
+	if err != nil {
+		panic(err)
+	}
 	serviceGroup := service.NewServiceGroup()
 	for _, s := range listen.Services() {
 		serviceGroup.Add(s)
